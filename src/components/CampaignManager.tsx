@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useMutate } from "./client-api";
+import { CustomSelect } from "./CustomSelect";
 
 type C = { campaign_id: string; name: string; channel: string; owner_id: string; budget: number; status: string; planned_start: string; planned_end: string; objective: string };
 const STATUSES = ["planned", "active", "paused", "stopped", "completed"];
@@ -32,9 +33,9 @@ export function CampaignManager({ campaigns, owners, canDelete }: { campaigns: C
                 <td>{r.campaign_id}</td>
                 <td><input className="inp w-48" value={r.name} onChange={(e) => set(r.campaign_id, "name", e.target.value)} /></td>
                 <td><input className="inp w-32" value={r.channel} onChange={(e) => set(r.campaign_id, "channel", e.target.value)} /></td>
-                <td><select className="inp" value={r.owner_id} onChange={(e) => set(r.campaign_id, "owner_id", e.target.value)}>{Object.entries(owners).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+                <td><CustomSelect ariaLabel={`Owner for ${r.campaign_id}`} className="campaign-select" value={r.owner_id} onChange={(value) => set(r.campaign_id, "owner_id", value)} options={Object.entries(owners).map(([value, label]) => ({ value, label }))} /></td>
                 <td className="num"><input type="number" step={1000} className="inp w-28 text-right" value={r.budget} onChange={(e) => set(r.campaign_id, "budget", Number(e.target.value))} /></td>
-                <td><select className="inp" value={r.status} onChange={(e) => set(r.campaign_id, "status", e.target.value)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
+                <td><CustomSelect ariaLabel={`Status for ${r.campaign_id}`} className="campaign-select" value={r.status} onChange={(value) => set(r.campaign_id, "status", value)} options={STATUSES.map((s) => ({ value: s, label: s }))} /></td>
                 <td><input type="date" className="inp" value={r.planned_start} onChange={(e) => set(r.campaign_id, "planned_start", e.target.value)} /></td>
                 <td><input type="date" className="inp" value={r.planned_end} onChange={(e) => set(r.campaign_id, "planned_end", e.target.value)} /></td>
                 <td className="space-x-2"><button className="btn" disabled={!d || busy} onClick={() => save(r)}>Save</button>
@@ -47,7 +48,7 @@ export function CampaignManager({ campaigns, owners, canDelete }: { campaigns: C
       <form className="mt-3 grid gap-2 rounded-lg bg-slate-50 p-3 text-sm md:grid-cols-8" onSubmit={async (e) => { e.preventDefault(); if (!nw.name.trim()) return; await run("createCampaign", { ...nw, planned_start: nw.planned_start ? `${nw.planned_start}T09:00:00` : undefined, planned_end: nw.planned_end ? `${nw.planned_end}T20:00:00` : undefined }).catch(() => {}); }}>
         <input className="inp md:col-span-2" placeholder="New campaign name" value={nw.name} onChange={(e) => setNw({ ...nw, name: e.target.value })} />
         <input className="inp" placeholder="channel" value={nw.channel} onChange={(e) => setNw({ ...nw, channel: e.target.value })} />
-        <select className="inp" value={nw.owner_id} onChange={(e) => setNw({ ...nw, owner_id: e.target.value })}>{Object.entries(owners).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <CustomSelect ariaLabel="New campaign owner" className="campaign-select" value={nw.owner_id} onChange={(owner_id) => setNw({ ...nw, owner_id })} options={Object.entries(owners).map(([value, label]) => ({ value, label }))} />
         <input className="inp" type="number" step={1000} placeholder="budget" value={nw.budget || ""} onChange={(e) => setNw({ ...nw, budget: Number(e.target.value) })} />
         <input className="inp" type="date" value={nw.planned_start} onChange={(e) => setNw({ ...nw, planned_start: e.target.value })} />
         <input className="inp" type="date" value={nw.planned_end} onChange={(e) => setNw({ ...nw, planned_end: e.target.value })} />

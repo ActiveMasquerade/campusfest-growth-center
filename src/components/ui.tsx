@@ -18,15 +18,15 @@ export function KpiCard({ label, value, target, pctToTarget, projection, sub, wa
   );
 }
 
-const FLAG_STYLE: Record<string, { bg: string; icon: string }> = {
-  Scale: { bg: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300", icon: "▲" },
-  Watch: { bg: "bg-slate-100 text-slate-700 ring-1 ring-slate-300", icon: "●" },
-  Change: { bg: "bg-amber-50 text-amber-900 ring-1 ring-amber-300", icon: "◆" },
-  Stop: { bg: "bg-red-50 text-red-800 ring-1 ring-red-300", icon: "■" },
+const FLAG_STYLE: Record<string, { status: string; icon: string }> = {
+  Scale: { status: "scale", icon: "▲" },
+  Watch: { status: "watch", icon: "●" },
+  Change: { status: "change", icon: "◆" },
+  Stop: { status: "stop", icon: "■" },
 };
 export function FlagBadge({ flag, title }: { flag: string; title?: string }) {
   const s = FLAG_STYLE[flag] ?? FLAG_STYLE.Watch;
-  return <span title={title} className={`tag ${s.bg}`}><span aria-hidden>{s.icon}</span>{flag}</span>;
+  return <span title={title} className={`tag flag-badge flag-${s.status}`}><span aria-hidden>{s.icon}</span>{flag}</span>;
 }
 
 export function Section({ title, sub, children, right }: { title: string; sub?: ReactNode; children: ReactNode; right?: ReactNode }) {

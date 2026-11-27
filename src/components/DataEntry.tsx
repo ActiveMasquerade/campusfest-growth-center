@@ -2,6 +2,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { callMutate, useMutate } from "./client-api";
+import { CustomSelect } from "./CustomSelect";
 
 type Spend = { activity_id: string; campaign_id: string; activity_date: string; spend: number; impressions: number; clicks: number; platform: string | null };
 type Manual = { id: number; campaign_id: string; entry_date: string; metric: string; value: number; note: string | null };
@@ -31,11 +32,11 @@ export function DataEntry({ dataset, campaigns, spend, manual, spendc }: { datas
       {error && <p className="text-sm text-red-700">{error}</p>}
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <div>
-          <h3 className="mb-1 text-sm font-semibold">Add spend / activity entry</h3>
-          <p className="mb-2 text-xs text-slate-500">Net INR on the posting date; negative = vendor credit. Impressions/clicks are anonymous counts.</p>
-          <form className="grid grid-cols-3 gap-2 text-sm" onSubmit={async (e) => { e.preventDefault(); await run("addSpend", { campaign_id: s.campaign_id, date: s.date, spend: Number(s.spend), impressions: Number(s.impressions) || 0, clicks: Number(s.clicks) || 0, note: s.note || undefined }).then(() => ok("Spend entry saved")).catch(() => {}); }}>
-            <select className="inp" value={s.campaign_id} onChange={(e) => setS({ ...s, campaign_id: e.target.value })}>{campaigns.map((c) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_id} {c.name}</option>)}</select>
+        <div className="entry-panel">
+          <h3 className="entry-form-title">Add spend / activity entry</h3>
+          <p className="entry-form-description text-xs text-slate-500">Net INR on the posting date; negative = vendor credit. Impressions/clicks are anonymous counts.</p>
+          <form className="entry-grid text-sm" onSubmit={async (e) => { e.preventDefault(); await run("addSpend", { campaign_id: s.campaign_id, date: s.date, spend: Number(s.spend), impressions: Number(s.impressions) || 0, clicks: Number(s.clicks) || 0, note: s.note || undefined }).then(() => ok("Spend entry saved")).catch(() => {}); }}>
+            <CustomSelect ariaLabel="Campaign for spend entry" className="entry-select" value={s.campaign_id} onChange={(campaign_id) => setS({ ...s, campaign_id })} options={campaigns.map((c) => ({ value: c.campaign_id, label: `${c.campaign_id} ${c.name}` }))} />
             <input className="inp" type="date" required value={s.date} onChange={(e) => setS({ ...s, date: e.target.value })} />
             <input className="inp" type="number" required placeholder="₹ net spend" value={s.spend} onChange={(e) => setS({ ...s, spend: e.target.value })} />
             <input className="inp" type="number" placeholder="impressions" value={s.impressions} onChange={(e) => setS({ ...s, impressions: e.target.value })} />
@@ -43,13 +44,13 @@ export function DataEntry({ dataset, campaigns, spend, manual, spendc }: { datas
             <button className="btn" disabled={busy}>Add spend</button>
           </form>
         </div>
-        <div>
-          <h3 className="mb-1 text-sm font-semibold">Add aggregate metric entry</h3>
-          <p className="mb-2 text-xs text-slate-500">For counts without person-level records (e.g. 2026 weekly actuals). Added on top of person-level counts — use carefully on 2025 data.</p>
-          <form className="grid grid-cols-3 gap-2 text-sm" onSubmit={async (e) => { e.preventDefault(); await run("addManual", { campaign_id: m.campaign_id, date: m.date, metric: m.metric, value: Number(m.value), note: m.note || undefined }).then(() => ok("Metric entry saved")).catch(() => {}); }}>
-            <select className="inp" value={m.campaign_id} onChange={(e) => setM({ ...m, campaign_id: e.target.value })}>{campaigns.map((c) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_id} {c.name}</option>)}</select>
+        <div className="entry-panel">
+          <h3 className="entry-form-title">Add aggregate metric entry</h3>
+          <p className="entry-form-description text-xs text-slate-500">For counts without person-level records (e.g. 2026 weekly actuals). Added on top of person-level counts — use carefully on 2025 data.</p>
+          <form className="entry-grid text-sm" onSubmit={async (e) => { e.preventDefault(); await run("addManual", { campaign_id: m.campaign_id, date: m.date, metric: m.metric, value: Number(m.value), note: m.note || undefined }).then(() => ok("Metric entry saved")).catch(() => {}); }}>
+            <CustomSelect ariaLabel="Campaign for aggregate entry" className="entry-select" value={m.campaign_id} onChange={(campaign_id) => setM({ ...m, campaign_id })} options={campaigns.map((c) => ({ value: c.campaign_id, label: `${c.campaign_id} ${c.name}` }))} />
             <input className="inp" type="date" required value={m.date} onChange={(e) => setM({ ...m, date: e.target.value })} />
-            <select className="inp" value={m.metric} onChange={(e) => setM({ ...m, metric: e.target.value })}>{["identified", "registrations", "confirmed", "visitors"].map((x) => <option key={x}>{x}</option>)}</select>
+            <CustomSelect ariaLabel="Metric type" className="entry-select" value={m.metric} onChange={(metric) => setM({ ...m, metric })} options={["identified", "registrations", "confirmed", "visitors"].map((x) => ({ value: x, label: x }))} />
             <input className="inp" type="number" required placeholder="value" value={m.value} onChange={(e) => setM({ ...m, value: e.target.value })} />
             <input className="inp" placeholder="note" value={m.note} onChange={(e) => setM({ ...m, note: e.target.value })} />
             <button className="btn" disabled={busy}>Add entry</button>
@@ -65,7 +66,7 @@ export function DataEntry({ dataset, campaigns, spend, manual, spendc }: { datas
       <div>
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold">Spend ledger rows</h3>
-          <select className="inp text-sm" value={spendc} onChange={(e) => filterSpend(e.target.value)}><option value="">Latest 40 (all campaigns)</option>{campaigns.map((c) => <option key={c.campaign_id} value={c.campaign_id}>{c.campaign_id} {c.name}</option>)}</select>
+          <CustomSelect ariaLabel="Filter spend ledger by campaign" className="spend-filter-select" value={spendc} onChange={filterSpend} options={[{ value: "", label: "Latest 40 (all campaigns)" }, ...campaigns.map((c) => ({ value: c.campaign_id, label: `${c.campaign_id} ${c.name}` }))]} />
           <span className="text-xs text-slate-500">Edit a row&apos;s net spend and press Save.</span>
         </div>
         <div className="max-h-72 overflow-auto">
@@ -101,7 +102,7 @@ export function DataEntry({ dataset, campaigns, spend, manual, spendc }: { datas
                 return (
                   <tr key={r.registration_id}>
                     <td>{r.registration_id}</td><td>{r.person_id}</td><td>{r.person_type}</td><td>{r.campaign_id}</td><td>{r.registered_at.replace("T", " ")}</td><td>{r.latest_status}</td>
-                    <td><select className="inp" value={v.status} onChange={(e) => setRs({ ...rs, [r.registration_id]: { ...v, status: e.target.value } })}>{["interested", "confirmed", "cancelled", "waitlisted"].map((x) => <option key={x}>{x}</option>)}</select></td>
+                    <td><CustomSelect ariaLabel={`New status for ${r.registration_id}`} className="registration-select" value={v.status} onChange={(status) => setRs({ ...rs, [r.registration_id]: { ...v, status } })} options={["interested", "confirmed", "cancelled", "waitlisted"].map((x) => ({ value: x, label: x }))} /></td>
                     <td><input className="inp" type="date" value={v.date} onChange={(e) => setRs({ ...rs, [r.registration_id]: { ...v, date: e.target.value } })} /></td>
                     <td><button className="btn-ghost" disabled={busy || !v.date} onClick={() => run("setRegStatus", { registration_id: r.registration_id, status: v.status, effective_at: v.date }).then(async () => { ok(`${r.registration_id} → ${v.status} from ${v.date}`); setRegs(await callMutate(dataset, "findRegistrations", { search: rq, limit: 20 })); }).catch(() => {})}>Apply</button></td>
                   </tr>

@@ -3,9 +3,10 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { callMutate } from "./client-api";
+import { CustomSelect } from "./CustomSelect";
 
 const NAV = [
-  ["/", "Overview"], ["/campaigns", "Campaigns"], ["/diagnose", "Diagnose"], ["/plan", "Plan & allocate"], ["/execution", "Execution"],
+  ["/", "Performance"], ["/diagnose", "Diagnose"], ["/plan", "Plan"], ["/execution", "Execute"],
 ] as const;
 const ACTORS = ["T03 Meera Iyer", "T04 Arjun Verma", "T05 Nisha Rao", "T06 Dev Malhotra"];
 
@@ -44,7 +45,10 @@ export function Shell({ range, defaultAsOf }: { range: Record<string, { min: str
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-        <Link href={`/${qs({})}`} className="font-semibold tracking-tight text-slate-900">Growth Center <span className="font-normal text-slate-500">· CampusFest</span></Link>
+        <Link href={`/${qs({})}`} className="brand-lockup flex items-center gap-2.5 font-semibold tracking-tight text-slate-900">
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
+          <span>RISA <span className="font-normal text-slate-500">/ Growth Center</span></span>
+        </Link>
         <nav className="flex flex-wrap gap-1 text-sm">
           {NAV.map(([href, label]) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
@@ -53,18 +57,13 @@ export function Shell({ range, defaultAsOf }: { range: Record<string, { min: str
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
           <label className="flex items-center gap-1 text-slate-500">Data
-            <select value={ds} onChange={(e) => go({ ds: e.target.value, asOf: null })} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-900">
-              <option value="orig2025">CampusFest 2025 (original)</option>
-              <option value="plan2026">CampusFest 2026 plan</option>
-            </select>
+            <CustomSelect ariaLabel="Data set" className="shell-select shell-select-data" value={ds} onChange={(value) => go({ ds: value, asOf: null })} options={[{ value: "orig2025", label: "2025 source data" }, { value: "plan2026", label: "2026 plan · simulated demo" }]} />
           </label>
           <label className="flex items-center gap-1 text-slate-500">As of
             <input type="date" value={asOf} min={range[ds].min} max={range[ds].max} onChange={(e) => e.target.value && go({ asOf: e.target.value })} className="rounded-md border border-slate-300 px-2 py-1 text-slate-900" />
           </label>
           <label className="flex items-center gap-1 text-slate-500">Acting as
-            <select value={actor} onChange={(e) => { setActor(e.target.value); document.cookie = `actor=${encodeURIComponent(e.target.value)}; path=/; max-age=31536000`; router.refresh(); }} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-slate-900">
-              {ACTORS.map((a) => <option key={a}>{a}</option>)}
-            </select>
+            <CustomSelect ariaLabel="Acting as" className="shell-select shell-select-actor" value={actor} onChange={(value) => { setActor(value); document.cookie = `actor=${encodeURIComponent(value)}; path=/; max-age=31536000`; router.refresh(); }} options={ACTORS.map((actor) => ({ value: actor, label: actor }))} />
           </label>
           <button onClick={reset} disabled={resetting} className="rounded-md border border-slate-300 px-2 py-1 text-slate-700 hover:bg-slate-100 disabled:opacity-50">{resetting ? "Resetting…" : "Reset to original"}</button>
         </div>

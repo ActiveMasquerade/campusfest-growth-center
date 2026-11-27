@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useMutate } from "./client-api";
+import { CustomSelect } from "./CustomSelect";
 
 type Bet = { bet_id: string; name: string; description: string; delta_base: number; delta_stretch: number; cost: number; weeks: string; confidence: number; score: number | null; campaign_ids: string[] };
 export function BetsEditor({ bets }: { bets: Bet[] }) {
@@ -44,7 +45,7 @@ export function RulesEditor({ rules }: { rules: Rule[] }) {
         <thead><tr><th>Flag</th><th>Rule</th><th>Applies to</th><th>Condition(s) — edit thresholds</th><th>Action</th></tr></thead>
         <tbody>{rs.map((r, ri) => (
           <tr key={r.id}>
-            <td><select className="inp" value={r.flag} onChange={(e) => setRs(rs.map((x, i) => (i === ri ? { ...x, flag: e.target.value } : x)))}>{["Stop", "Change", "Scale", "Watch"].map((f) => <option key={f}>{f}</option>)}</select></td>
+            <td><CustomSelect ariaLabel={`Decision for ${r.name}`} className="plan-editor-select" value={r.flag} onChange={(flag) => setRs(rs.map((x, i) => (i === ri ? { ...x, flag: flag as typeof x.flag } : x)))} options={["Stop", "Change", "Scale", "Watch"].map((flag) => ({ value: flag, label: flag }))} /></td>
             <td className="whitespace-normal">{r.name}<div className="text-xs text-slate-500">{r.source}</div></td>
             <td>{r.campaigns === "all" ? "all" : r.campaigns.join(", ")}</td>
             <td>{r.conditions.map((c, ci) => <div key={ci} className="flex items-center gap-1 text-xs"><code>{c.metric}</code> {c.op} <input type="number" step="any" className="inp w-20 text-right" value={c.value} onChange={(e) => setCond(ri, ci, Number(e.target.value))} /></div>)}</td>

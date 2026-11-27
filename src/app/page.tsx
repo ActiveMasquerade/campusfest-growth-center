@@ -12,6 +12,7 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
   const pace = getPace(d, asOf);
   const alerts = getAlerts(d, asOf);
   const flags = evaluateRules(d, asOf).results;
+  const priorities = flags.filter((r) => r.flag === "Stop" || r.flag === "Change").slice(0, 3);
   const plan = await planProjection(d);
   const t = k.targets;
   const pr = k.projection;
@@ -20,29 +21,44 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
   const behind = (p: number | null | undefined) => !pre && p !== null && p !== undefined && p < 0.95;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">{d.event.name} · Overview</h1>
-          <p className="muted">
-            Snapshot at end of {asOf} IST · {k.event_phase.replace("_", "-")} · targets: <b>{k.target_version ?? "none in effect"}</b>
-            {k.target_effective_at && <> (effective {k.target_effective_at.replace("T", " ")})</>} · external people only, verified &amp; deduplicated
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Performance · {k.event_phase.replace("_", " ")}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{d.event.name}</h1>
+          <p className="muted mt-1">As of {asOf} IST · {k.target_version ? `Target ${k.target_version}` : "No active target"}{k.target_effective_at && ` · effective ${k.target_effective_at.slice(0, 10)}`}</p>
         </div>
+        <Link className="btn" href={`/diagnose?${qs}`}>Review performance →</Link>
       </div>
       {d.event.notes && ds === "plan2026" && <Note tone="warn">{d.event.notes}</Note>}
       {alerts.map((a, i) => <Note key={i} tone="warn">⚠ <b>Off-pace alert:</b> {a.message}</Note>)}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <KpiCard label="Identified people" value={num(k.identified_external_people)} target={t && num(t.identified)} pctToTarget={k.pct_to_target?.identified} projection={pre ? num(pr.identified) : null} />
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Recommended focus</p>
+            <h2 className="mt-1 text-lg font-semibold">{priorities[0] ? `${priorities[0].flag}: ${priorities[0].name}` : "No urgent campaign issues"}</h2>
+            <p className="mt-1 max-w-3xl text-sm text-slate-600">{priorities[0]?.reason ?? "Keep monitoring performance against the current target."}</p>
+          </div>
+          <div className="flex gap-2">
+            <Link className="btn-ghost" href={`/campaigns?${qs}`}>View campaigns</Link>
+            <Link className="btn" href={`/plan?${qs}`}>Explore a plan</Link>
+          </div>
+        </div>
+        {priorities.length > 1 && <div className="mt-4 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">{priorities.slice(1).map((r) => <div key={r.campaign_id} className="flex gap-2 text-sm"><FlagBadge flag={r.flag} /><span><b>{r.campaign_id} {r.name}</b> · {r.reason}</span></div>)}</div>}
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <KpiCard label="Identified" value={num(k.identified_external_people)} target={t && num(t.identified)} pctToTarget={k.pct_to_target?.identified} projection={pre ? num(pr.identified) : null} />
         <KpiCard label="Registered" value={num(k.registered_external_people)} target={t && num(t.registrations)} pctToTarget={k.pct_to_target?.registrations} projection={pre ? num(pr.registrations) : null} warn={behind(k.pct_to_target?.registrations)} />
-        <KpiCard label="Confirmed" value={num(k.confirmed)} sub={<>cancelled {num(k.status_breakdown.cancelled)} · waitlisted {num(k.status_breakdown.waitlisted)} · interested {num(k.status_breakdown.interested)}</>} />
-        <KpiCard label="Unique verified visitors" value={num(k.unique_verified_visitors)} target={t && num(t.visitors)} pctToTarget={k.pct_to_target?.visitors} projection={pre ? `${num(pr.visitors)} (assumes ${pr.assumptions.join(", ")})` : null} warn={behind(k.pct_to_target?.visitors)} sub={!pre ? <>{num(k.registered_visitors)} registered + {num(k.walk_in_visitors)} walk-ins · show rate {pct(k.show_rate_registered_to_attended)}</> : "Event not started yet"} />
-        <KpiCard label="Net spend vs budget" value={inr(k.net_spend_inr)} target={t && inr(t.budget_inr)} pctToTarget={k.pct_to_target?.budget_used} projection={pre ? inr(pr.spend_inr) : null} warn={!!k.over_budget} />
-        <KpiCard label="Cost per visitor" value={pre ? "—" : inr(k.cost_per_visitor_inr, 2)} sub={<>₹/registration {inr(k.cost_per_registration_inr, 1)}{!pre && <> · confirmed→attended {pct(k.confirmed_to_attended)}</>}</>} />
+        <KpiCard label="Attended" value={num(k.unique_verified_visitors)} target={t && num(t.visitors)} pctToTarget={k.pct_to_target?.visitors} projection={pre ? num(pr.visitors) : null} warn={behind(k.pct_to_target?.visitors)} sub={!pre ? `Show rate ${pct(k.show_rate_registered_to_attended)}` : "Event has not started"} />
+        <KpiCard label="Spend" value={inr(k.net_spend_inr)} target={t && inr(t.budget_inr)} pctToTarget={k.pct_to_target?.budget_used} projection={pre ? inr(pr.spend_inr) : null} warn={!!k.over_budget} />
       </div>
       {pre && <p className="text-xs text-slate-500">Projection method: {pr.method}</p>}
 
+      <details className="card group">
+        <summary className="cursor-pointer list-none text-sm font-semibold">Explore funnel, pace and supporting detail <span className="float-right text-slate-500 group-open:rotate-180">⌄</span></summary>
+        <div className="mt-5 space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Identified people funnel" sub="People-level, external, deduplicated. Status = latest version at the as-of date.">
           <HBar data={[
@@ -65,12 +81,12 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
         </Section>
       </div>
 
-      <Section title="Pace vs target" sub="Cumulative actual vs a linear path to the target version in effect each day (target switches on its effective date).">
+      <Section title="Pace vs target" sub="Cumulative actual vs the target path. Target changes apply on their effective date.">
         <PaceChart data={pace} eventDate={d.event.starts_at.slice(0, 10)} />
       </Section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="Campaign health" sub="Scale / Watch / Change / Stop from the editable rules" right={<Link className="btn-ghost" href={`/campaigns?${qs}`}>Campaigns →</Link>}>
+        <Section title="Campaign health" sub="Scale / Watch / Change / Stop based on the current rules" right={<Link className="btn-ghost" href={`/campaigns?${qs}`}>All campaigns →</Link>}>
           <table className="tbl">
             <tbody>{flags.map((r) => <tr key={r.campaign_id}><td className="w-24"><FlagBadge flag={r.flag} /></td><td className="font-medium">{r.campaign_id} {r.name}</td><td className="whitespace-normal text-xs text-slate-600">{r.reason}</td></tr>)}</tbody>
           </table>
@@ -87,6 +103,8 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
           <p className="mt-2 text-xs text-slate-500">*Capacity 2,200/day is an assumption; the dataset has no venue capacity. {ds === "orig2025" && "2025 campaign budgets are seeded equal to actual 2025 net spend (the source has no per-campaign budgets)."}</p>
         </Section>
       </div>
+        </div>
+      </details>
     </div>
   );
 }

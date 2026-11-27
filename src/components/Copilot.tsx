@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { OWNERS } from "@/lib/format";
+import { CustomSelect } from "./CustomSelect";
 
 interface Trace { tool: string; input: unknown; ok: boolean; preview: string }
 interface Proposal { id: string; kind: "create_task" | "update_campaign"; summary: string; payload: Record<string, unknown>; rationale: string; before?: Record<string, unknown> }
@@ -29,6 +30,7 @@ export function Copilot({ defaultAsOf }: { defaultAsOf: Record<string, string> }
   const [busy, setBusy] = useState(false);
   const [sid, setSid] = useState<string>("");
   const end = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
@@ -42,6 +44,22 @@ export function Copilot({ defaultAsOf }: { defaultAsOf: Record<string, string> }
   }, []);
   useEffect(() => { try { localStorage.setItem("gc-copilot-msgs", JSON.stringify(msgs.slice(-60))); } catch {} end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
   useEffect(() => { try { localStorage.setItem("gc-copilot-open", open ? "1" : "0"); } catch {} }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (panel.current?.contains(target as Node)) return;
+      if (target instanceof Element && target.closest(".custom-select-menu")) return;
+      setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
 
   async function send(text: string) {
     if (!text.trim() || busy) return;
@@ -74,33 +92,43 @@ export function Copilot({ defaultAsOf }: { defaultAsOf: Record<string, string> }
   }
 
   if (!open) return (
-    <button onClick={() => setOpen(true)} className="fixed bottom-5 right-5 z-40 rounded-full bg-slate-900 px-5 py-3 text-sm font-medium text-white shadow-lg hover:bg-slate-700">Ask the Growth Copilot</button>
+    <button onClick={() => setOpen(true)} className="copilot-launcher" aria-label="Open Growth Copilot">
+      <span className="copilot-launcher-mark" aria-hidden="true">✦</span>
+      <span>Ask Growth Copilot</span>
+      <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+    </button>
   );
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-slate-200 bg-white shadow-xl sm:w-[460px]">
-      <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
-        <div>
-          <div className="font-semibold text-slate-900">Growth Copilot</div>
-          <div className="text-xs text-slate-500">Answers from {ds === "orig2025" ? "2025 original data" : "2026 plan"} as of {asOf} · tools compute, the model explains</div>
+    <aside ref={panel} className="copilot-panel">
+      <div className="copilot-header">
+        <div className="copilot-avatar" aria-hidden="true">✦</div>
+        <div className="min-w-0">
+          <div className="copilot-title">Growth Copilot</div>
+          <div className="copilot-context">{ds === "orig2025" ? "2025 source data" : "2026 plan · simulated"} <span>·</span> as of {asOf}</div>
         </div>
-        <button onClick={newChat} className="ml-auto rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100">New chat</button>
-        <button onClick={() => setOpen(false)} className="rounded-md px-2 py-1 text-slate-600 hover:bg-slate-100" aria-label="Close copilot">✕</button>
+        <button onClick={newChat} className="copilot-action copilot-new-chat ml-auto">New chat</button>
+        <button onClick={() => setOpen(false)} className="copilot-close" aria-label="Close copilot">✕</button>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
         {!msgs.length && (
-          <div className="space-y-2">
-            <p className="text-slate-600">Ask about performance, diagnosis, what to scale or stop, or ask me to draft tasks. I only answer from this app&apos;s data and will say when it can&apos;t answer.</p>
-            {SUGGEST.map((s) => <button key={s} onClick={() => send(s)} className="block w-full rounded-md border border-slate-200 px-3 py-2 text-left text-slate-700 hover:bg-slate-50">{s}</button>)}
+          <div className="copilot-empty">
+            <p className="copilot-eyebrow">Growth analysis</p>
+            <h2>What would you like to understand?</h2>
+            <p className="copilot-intro">Ask about performance, diagnosis, or what to scale. Answers use the selected dataset and date; actions are only saved after you confirm them.</p>
+            <div className="copilot-suggestions">
+              <p>TRY ASKING</p>
+              {SUGGEST.map((s) => <button key={s} onClick={() => send(s)} className="copilot-suggestion"><span>{s}</span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11m-4-4 4 4-4 4" /></svg></button>)}
+            </div>
           </div>
         )}
         {msgs.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "ml-8 rounded-lg bg-slate-900 px-3 py-2 text-white" : m.role === "error" ? "rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-800" : ""}>
+          <div key={i} className={m.role === "user" ? "copilot-user-message" : m.role === "error" ? "copilot-error" : "copilot-assistant-message"}>
             {m.role === "assistant" ? (
               <div className="space-y-2">
                 <div className="prose-chat"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.text}</ReactMarkdown></div>
                 {!!m.trace?.length && (
-                  <details className="rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-600">
+                  <details className="copilot-trace">
                     <summary className="cursor-pointer">Data used: {m.trace.map((t) => t.tool).join(", ")}</summary>
                     <ul className="mt-1 space-y-1">
                       {m.trace.map((t, k) => <li key={k} className="break-all"><span className={t.ok ? "font-medium text-slate-800" : "font-medium text-red-700"}>{t.tool}</span> {JSON.stringify(t.input)}<div className="text-slate-500">→ {t.preview}</div></li>)}
@@ -115,10 +143,10 @@ export function Copilot({ defaultAsOf }: { defaultAsOf: Record<string, string> }
         {busy && <div className="animate-pulse text-slate-500">Analysing with tools…</div>}
         <div ref={end} />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="border-t border-slate-200 p-3">
+      <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="copilot-composer">
         <div className="flex gap-2">
-          <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }} rows={2} placeholder="Ask a question or give an instruction…" className="flex-1 resize-none rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none" />
-          <button disabled={busy || !input.trim()} className="rounded-md bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-40">Send</button>
+          <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }} rows={2} placeholder="Ask about growth performance…" className="copilot-input" />
+          <button disabled={busy || !input.trim()} className="copilot-send">Send <span aria-hidden="true">↑</span></button>
         </div>
       </form>
     </aside>
@@ -134,9 +162,7 @@ function ProposalCard({ p, onDecide }: { p: Proposal & { state?: string; error?:
   const field = (k: string, label: string, type = "text") => (
     <label key={k} className="block text-xs text-slate-500">{label}
       {k === "owner_id" ? (
-        <select value={String(draft[k] ?? "")} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-900">
-          <option value="">—</option>{Object.entries(OWNERS).map(([id, n]) => <option key={id} value={id}>{n}</option>)}
-        </select>
+        <CustomSelect ariaLabel="Task owner" className="mt-0.5 w-full" value={String(draft[k] ?? "")} onChange={(owner_id) => setDraft({ ...draft, [k]: owner_id })} options={[{ value: "", label: "—" }, ...Object.entries(OWNERS).map(([value, label]) => ({ value, label }))]} />
       ) : (
         <input type={type} value={String(draft[k] ?? "")} onChange={(e) => setDraft({ ...draft, [k]: type === "number" ? Number(e.target.value) : e.target.value })} className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-900" />
       )}
