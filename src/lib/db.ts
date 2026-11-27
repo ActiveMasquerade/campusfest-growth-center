@@ -12,13 +12,18 @@ let client: Client | null = null;
 
 export function db(): Client {
   if (client) return client;
-  let url = process.env.DATABASE_URL;
+  // DATABASE_URL, or the names Vercel's Turso integration creates
+  let url = process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL;
+  const authToken = process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN;
+  if (!url && process.env.VERCEL) {
+    throw new Error("No database configured: set TURSO_DATABASE_URL/TURSO_AUTH_TOKEN (or DATABASE_URL/DATABASE_AUTH_TOKEN). A local SQLite file cannot persist on Vercel.");
+  }
   if (!url) {
     const dir = path.join(process.cwd(), "data");
     fs.mkdirSync(dir, { recursive: true });
     url = `file:${path.join(dir, "growth.db")}`;
   }
-  client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+  client = createClient({ url, authToken });
   return client;
 }
 
@@ -87,7 +92,11 @@ export async function exec(sql: string, args: unknown[] = []) {
 
 export async function batch(stmts: InStatement[]) {
   await ensureSchema();
-  return db().batch(stmts, "write");
+  if (stmts.length <= 60) return db().batch(stmts, "write");
+  // large loads (seeding) go in chunks so remote (HTTP) databases don't hit request-size limits
+  const out = [];
+  for (let i = 0; i < stmts.length; i += 40) out.push(...(await db().batch(stmts.slice(i, i + 40), "write")));
+  return out;
 }
 
 /** Bump the dataset version so the in-memory metrics cache is invalidated everywhere. */

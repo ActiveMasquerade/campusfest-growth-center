@@ -200,7 +200,13 @@ export async function resetDataset(dataset: DatasetId, opts: { resetTasks?: bool
   return null;
 }
 
-export async function ensureSeeded() {
+let seeding: Promise<void> | null = null;
+/** Seed on first use (e.g. a fresh Turso database on Vercel). One seed at a time per instance. */
+export function ensureSeeded() {
+  seeding ??= doEnsureSeeded().finally(() => { seeding = null; });
+  return seeding;
+}
+async function doEnsureSeeded() {
   const { q } = await import("./db");
   const rows = await q<{ dataset: string }>(`SELECT dataset FROM meta`);
   const have = new Set(rows.map((r) => r.dataset));
