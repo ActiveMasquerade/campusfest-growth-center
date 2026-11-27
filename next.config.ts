@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverExternalPackages: ["@libsql/client", "libsql"],
+  outputFileTracingIncludes: { "/**": ["./data/Attendee_Dataset.xlsx"] },
 };
 
 export default nextConfig;

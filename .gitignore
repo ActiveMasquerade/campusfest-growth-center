@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+data/growth.db*
+.env*.local
+eval-transcript.md
+!.env.example

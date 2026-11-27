@@ -1,103 +1,96 @@
-import Image from "next/image";
+import Link from "next/link";
+import { pageCtx, type SP } from "@/lib/page";
+import { evaluateRules, getAlerts, getFunnel, getKpis, getPace, planProjection } from "@/lib/metrics";
+import { inr, num, pct } from "@/lib/format";
+import { FlagBadge, KpiCard, Note, Section } from "@/components/ui";
+import { HBar, PaceChart } from "@/components/charts";
 
-export default function Home() {
+export default async function Overview({ searchParams }: { searchParams: SP }) {
+  const { ds, d, asOf, sp } = await pageCtx(searchParams);
+  const k = getKpis(d, asOf);
+  const f = getFunnel(d, asOf);
+  const pace = getPace(d, asOf);
+  const alerts = getAlerts(d, asOf);
+  const flags = evaluateRules(d, asOf).results;
+  const plan = await planProjection(d);
+  const t = k.targets;
+  const pr = k.projection;
+  const pre = k.event_phase === "pre_event";
+  const qs = new URLSearchParams(sp as Record<string, string>).toString();
+  const behind = (p: number | null | undefined) => !pre && p !== null && p !== undefined && p < 0.95;
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">{d.event.name} · Overview</h1>
+          <p className="muted">
+            Snapshot at end of {asOf} IST · {k.event_phase.replace("_", "-")} · targets: <b>{k.target_version ?? "none in effect"}</b>
+            {k.target_effective_at && <> (effective {k.target_effective_at.replace("T", " ")})</>} · external people only, verified &amp; deduplicated
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </div>
+      {d.event.notes && ds === "plan2026" && <Note tone="warn">{d.event.notes}</Note>}
+      {alerts.map((a, i) => <Note key={i} tone="warn">⚠ <b>Off-pace alert:</b> {a.message}</Note>)}
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <KpiCard label="Identified people" value={num(k.identified_external_people)} target={t && num(t.identified)} pctToTarget={k.pct_to_target?.identified} projection={pre ? num(pr.identified) : null} />
+        <KpiCard label="Registered" value={num(k.registered_external_people)} target={t && num(t.registrations)} pctToTarget={k.pct_to_target?.registrations} projection={pre ? num(pr.registrations) : null} warn={behind(k.pct_to_target?.registrations)} />
+        <KpiCard label="Confirmed" value={num(k.confirmed)} sub={<>cancelled {num(k.status_breakdown.cancelled)} · waitlisted {num(k.status_breakdown.waitlisted)} · interested {num(k.status_breakdown.interested)}</>} />
+        <KpiCard label="Unique verified visitors" value={num(k.unique_verified_visitors)} target={t && num(t.visitors)} pctToTarget={k.pct_to_target?.visitors} projection={pre ? `${num(pr.visitors)} (assumes ${pr.assumptions.join(", ")})` : null} warn={behind(k.pct_to_target?.visitors)} sub={!pre ? <>{num(k.registered_visitors)} registered + {num(k.walk_in_visitors)} walk-ins · show rate {pct(k.show_rate_registered_to_attended)}</> : "Event not started yet"} />
+        <KpiCard label="Net spend vs budget" value={inr(k.net_spend_inr)} target={t && inr(t.budget_inr)} pctToTarget={k.pct_to_target?.budget_used} projection={pre ? inr(pr.spend_inr) : null} warn={!!k.over_budget} />
+        <KpiCard label="Cost per visitor" value={pre ? "—" : inr(k.cost_per_visitor_inr, 2)} sub={<>₹/registration {inr(k.cost_per_registration_inr, 1)}{!pre && <> · confirmed→attended {pct(k.confirmed_to_attended)}</>}</>} />
+      </div>
+      {pre && <p className="text-xs text-slate-500">Projection method: {pr.method}</p>}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Section title="Identified people funnel" sub="People-level, external, deduplicated. Status = latest version at the as-of date.">
+          <HBar data={[
+            ...f.identified_stages.map((s) => ({ label: s.label, value: s.value })),
+            ...(f.walk_in_visitors !== undefined && !pre ? [{ label: "+ Walk-ins (no registration)", value: f.walk_in_visitors }, { label: "= Unique verified visitors", value: f.total_unique_visitors ?? 0 }] : []),
+          ]} height={260} />
+          <table className="tbl mt-2">
+            <thead><tr><th>Step</th><th className="num">Conversion</th><th className="num">People lost</th></tr></thead>
+            <tbody>{f.conversions.map((c) => <tr key={c.from + c.to}><td>{c.from.replace("_", " ")} → {c.to}</td><td className="num">{pct(c.rate)}</td><td className="num">{num(c.lost)}</td></tr>)}</tbody>
+          </table>
+        </Section>
+        <Section title="Anonymous reach (not people)" sub="Daily platform/session event counts. Never added to people counts and they do not prove attendance.">
+          <HBar color="#8a8a8a" valueLabel="Events" data={[
+            { label: "Impressions", value: f.anonymous.impressions },
+            { label: "Clicks", value: f.anonymous.clicks },
+            { label: "Landing-page sessions", value: f.anonymous.landing_sessions },
+            { label: "Registration-form starts (events)", value: f.anonymous.registration_starts },
+          ]} height={180} />
+          <p className="mt-2 text-sm text-slate-600">CTR {pct(f.anonymous.ctr, 2)} · sessions → form-start events {pct(f.anonymous.session_to_start)}. The identified funnel on the left is the one that counts people.</p>
+        </Section>
+      </div>
+
+      <Section title="Pace vs target" sub="Cumulative actual vs a linear path to the target version in effect each day (target switches on its effective date).">
+        <PaceChart data={pace} eventDate={d.event.starts_at.slice(0, 10)} />
+      </Section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Section title="Campaign health" sub="Scale / Watch / Change / Stop from the editable rules" right={<Link className="btn-ghost" href={`/campaigns?${qs}`}>Campaigns →</Link>}>
+          <table className="tbl">
+            <tbody>{flags.map((r) => <tr key={r.campaign_id}><td className="w-24"><FlagBadge flag={r.flag} /></td><td className="font-medium">{r.campaign_id} {r.name}</td><td className="whitespace-normal text-xs text-slate-600">{r.reason}</td></tr>)}</tbody>
+          </table>
+        </Section>
+        <Section title={ds === "plan2026" ? "2026 plan projection" : "Next-edition projection from current budgets"} sub="Planning model on campaign budgets (baseline = 2025 actuals; assumptions editable on Plan & allocate)" right={<Link className="btn-ghost" href={`/plan?${qs}`}>Plan →</Link>}>
+          <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+            <Stat label="Projected attendees" value={num(plan.current_plan.visitors)} />
+            <Stat label="Registrations" value={num(plan.current_plan.registrations)} />
+            <Stat label="Show rate" value={pct(plan.current_plan.show_rate)} />
+            <Stat label="Total budget" value={inr(plan.current_plan.total_budget)} warn={!!plan.over_budget} />
+            <Stat label="Cost per attendee" value={inr(plan.current_plan.cost_per_attendee, 1)} />
+            <Stat label="Peak day vs capacity*" value={`${num(plan.current_plan.peak_day)} / ${num(plan.current_plan.capacity_per_day)}`} />
+          </div>
+          <p className="mt-2 text-xs text-slate-500">*Capacity 2,200/day is an assumption; the dataset has no venue capacity. {ds === "orig2025" && "2025 campaign budgets are seeded equal to actual 2025 net spend (the source has no per-campaign budgets)."}</p>
+        </Section>
+      </div>
     </div>
   );
+}
+
+function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return <div><div className="text-xs text-slate-500">{label}</div><div className={`text-lg font-semibold tabular-nums ${warn ? "text-red-700" : ""}`}>{value}</div></div>;
 }
