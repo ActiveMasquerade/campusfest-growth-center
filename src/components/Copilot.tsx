@@ -160,18 +160,18 @@ function ProposalCard({ p, onDecide }: { p: Proposal & { state?: string; error?:
   const done = p.state === "confirmed" || p.state === "cancelled";
   const build = (): Proposal => p.kind === "create_task" ? { ...p, payload: draft } : { ...p, payload: { ...p.payload, patch: draft } };
   const field = (k: string, label: string, type = "text") => (
-    <label key={k} className="block text-xs text-slate-500">{label}
+    <label key={k} className="field">{label}
       {k === "owner_id" ? (
-        <CustomSelect ariaLabel="Task owner" className="mt-0.5 w-full" value={String(draft[k] ?? "")} onChange={(owner_id) => setDraft({ ...draft, [k]: owner_id })} options={[{ value: "", label: "—" }, ...Object.entries(OWNERS).map(([value, label]) => ({ value, label }))]} />
+        <CustomSelect ariaLabel="Task owner" className="w-full" value={String(draft[k] ?? "")} onChange={(owner_id) => setDraft({ ...draft, [k]: owner_id })} options={[{ value: "", label: "—" }, ...Object.entries(OWNERS).map(([value, label]) => ({ value, label }))]} />
       ) : (
-        <input type={type} value={String(draft[k] ?? "")} onChange={(e) => setDraft({ ...draft, [k]: type === "number" ? Number(e.target.value) : e.target.value })} className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1 text-sm text-slate-900" />
+        <input type={type} value={String(draft[k] ?? "")} onChange={(e) => setDraft({ ...draft, [k]: type === "number" ? Number(e.target.value) : e.target.value })} className="inp w-full" />
       )}
     </label>
   );
   return (
-    <div className={`rounded-lg border px-3 py-2 ${p.state === "confirmed" ? "border-emerald-300 bg-emerald-50" : p.state === "cancelled" ? "border-slate-200 bg-slate-50 opacity-70" : "border-amber-300 bg-amber-50"}`}>
-      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{p.state === "confirmed" ? "✓ Confirmed & saved" : p.state === "cancelled" ? "Cancelled — nothing saved" : "Draft — needs your confirmation"}</div>
-      <div className="mt-0.5 font-medium text-slate-900">{p.summary}</div>
+    <div className={`proposal-card ${p.state === "confirmed" ? "is-confirmed" : p.state === "cancelled" ? "is-cancelled" : "is-pending"}`}>
+      <div className="proposal-state">{p.state === "confirmed" ? "✓ Confirmed & saved" : p.state === "cancelled" ? "Cancelled — nothing saved" : "Draft — needs your confirmation"}</div>
+      <div className="mt-1 font-medium text-slate-900">{p.summary}</div>
       {p.rationale && <div className="mt-1 text-xs text-slate-600">Why: {p.rationale}</div>}
       {editing && !done && (
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -183,9 +183,9 @@ function ProposalCard({ p, onDecide }: { p: Proposal & { state?: string; error?:
       {p.error && <div className="mt-1 text-xs text-red-700">{p.error}</div>}
       {!done && (
         <div className="mt-2 flex gap-2">
-          <button disabled={busy} onClick={async () => { setBusy(true); await onDecide("confirm", editing ? build() : undefined); setBusy(false); }} className="rounded-md bg-emerald-700 px-3 py-1 text-xs font-medium text-white disabled:opacity-50">Confirm</button>
-          <button onClick={() => setEditing(!editing)} className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs">{editing ? "Hide edit" : "Edit"}</button>
-          <button disabled={busy} onClick={() => onDecide("cancel")} className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs">Cancel</button>
+          <button disabled={busy} onClick={async () => { setBusy(true); await onDecide("confirm", editing ? build() : undefined); setBusy(false); }} className="btn btn-sm">Confirm</button>
+          <button onClick={() => setEditing(!editing)} className="btn-secondary btn-sm">{editing ? "Hide edit" : "Edit"}</button>
+          <button disabled={busy} onClick={() => onDecide("cancel")} className="btn-danger btn-sm">Cancel</button>
         </div>
       )}
     </div>

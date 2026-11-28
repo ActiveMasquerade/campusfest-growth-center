@@ -1,40 +1,42 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
+export { FlagBadgeClient as FlagBadge } from "./FlagBadgeClient";
+
+/** Standard page header: eyebrow · title · context line · actions. Used on every page. */
+export function PageHeader({ eyebrow, title, sub, actions, back }: { eyebrow: string; title: ReactNode; sub?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+  return (
+    <header className="page-head">
+      <div className="min-w-0">
+        {back && <Link className="back-link" href={back.href}>← {back.label}</Link>}
+        <p className="page-eyebrow">{eyebrow}</p>
+        <h1 className="page-title">{title}</h1>
+        {sub && <p className="page-sub">{sub}</p>}
+      </div>
+      {actions && <div className="page-actions">{actions}</div>}
+    </header>
+  );
+}
 
 export function KpiCard({ label, value, target, pctToTarget, projection, sub, warn }: { label: string; value: string; target?: string | null; pctToTarget?: number | null; projection?: string | null; sub?: ReactNode; warn?: boolean }) {
   const p = pctToTarget ?? null;
   return (
-    <div className="card flex flex-col gap-1">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
-      <div className="text-2xl font-semibold tabular-nums text-slate-900">{value}</div>
-      {target && (
-        <div className="text-xs text-slate-600">
-          Target {target}{p !== null && <> · <span className={warn ? "font-semibold text-red-700" : "font-medium"}>{(p * 100).toFixed(1)}%</span></>}
-          {p !== null && <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100"><div className="h-1.5 rounded-full" style={{ width: `${Math.min(100, p * 100)}%`, background: warn ? "var(--critical)" : "var(--series-1)" }} /></div>}
-        </div>
-      )}
-      {projection && <div className="text-xs text-slate-500">Projected: <span className="font-medium text-slate-700">{projection}</span></div>}
-      {sub && <div className="text-xs text-slate-500">{sub}</div>}
+    <div className="kpi">
+      <div className="kpi-label">{label}</div>
+      <div className="kpi-value">{value}</div>
+      {target && <div className="kpi-meta">Target {target}{p !== null && <> · <b className={warn ? "text-red-700" : ""}>{(p * 100).toFixed(1)}%</b></>}</div>}
+      {target && p !== null && <div className={`kpi-bar ${warn ? "is-warn" : ""}`}><span style={{ width: `${Math.min(100, p * 100)}%` }} /></div>}
+      {projection && <div className="kpi-meta">Projected <b>{projection}</b></div>}
+      {sub && <div className="kpi-meta">{sub}</div>}
     </div>
   );
 }
 
-const FLAG_STYLE: Record<string, { status: string; icon: string }> = {
-  Scale: { status: "scale", icon: "▲" },
-  Watch: { status: "watch", icon: "●" },
-  Change: { status: "change", icon: "◆" },
-  Stop: { status: "stop", icon: "■" },
-};
-export function FlagBadge({ flag, title }: { flag: string; title?: string }) {
-  const s = FLAG_STYLE[flag] ?? FLAG_STYLE.Watch;
-  return <span title={title} className={`tag flag-badge flag-${s.status}`}><span aria-hidden>{s.icon}</span>{flag}</span>;
-}
-
-export function Section({ title, sub, children, right }: { title: string; sub?: ReactNode; children: ReactNode; right?: ReactNode }) {
+export function Section({ title, sub, children, right, className = "" }: { title: string; sub?: ReactNode; children: ReactNode; right?: ReactNode; className?: string }) {
   return (
-    <section className="card">
-      <div className="mb-3 flex flex-wrap items-start gap-2">
+    <section className={`card ${className}`}>
+      <div className="section-head">
         <div><h2 className="h2">{title}</h2>{sub && <p className="muted">{sub}</p>}</div>
-        {right && <div className="ml-auto">{right}</div>}
+        {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
       </div>
       {children}
     </section>
@@ -42,5 +44,9 @@ export function Section({ title, sub, children, right }: { title: string; sub?: 
 }
 
 export function Note({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" }) {
-  return <div className={`rounded-lg px-3 py-2 text-sm ${tone === "warn" ? "border border-amber-300 bg-amber-50 text-amber-900" : "border border-slate-200 bg-slate-50 text-slate-700"}`}>{children}</div>;
+  return <div className={`note ${tone === "warn" ? "note-warn" : ""}`}>{children}</div>;
+}
+
+export function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return <div><div className="stat-label">{label}</div><div className={`stat-value ${warn ? "text-red-700" : ""}`}>{value}</div></div>;
 }

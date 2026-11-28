@@ -11,10 +11,9 @@ interface CustomSelectProps {
   onChange: (value: string) => void;
   ariaLabel: string;
   className?: string;
-  align?: "center" | "left";
 }
 
-export function CustomSelect({ value, options, onChange, ariaLabel, className = "", align = "center" }: CustomSelectProps) {
+export function CustomSelect({ value, options, onChange, ariaLabel, className = "" }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ left: number; top: number; width: number; maxHeight: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -29,7 +28,7 @@ export function CustomSelect({ value, options, onChange, ariaLabel, className = 
     const rect = trigger.current?.getBoundingClientRect();
     if (!rect) return;
     const maxHeight = Math.min(300, window.innerHeight - 24);
-    const menuHeight = Math.min(maxHeight, options.length * 38 + 10);
+    const menuHeight = Math.min(maxHeight, options.length * 32 + 10);
     const openUp = window.innerHeight - rect.bottom < menuHeight + 12 && rect.top > menuHeight + 12;
     setPosition({
       left: Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)),
@@ -71,6 +70,7 @@ export function CustomSelect({ value, options, onChange, ariaLabel, className = 
       window.removeEventListener("resize", onLayout);
       window.removeEventListener("scroll", onLayout, true);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, options.length]);
 
   function onOptionKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>, index: number) {
@@ -85,7 +85,7 @@ export function CustomSelect({ value, options, onChange, ariaLabel, className = 
       <button
         ref={trigger}
         type="button"
-        className={`custom-select-trigger ${align === "left" ? "align-left" : ""}`}
+        className="custom-select-trigger"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}

@@ -18,13 +18,13 @@ export function CampaignQuickEdit({ campaign, owners }: { campaign: { campaign_i
     await run("updateCampaign", { campaign_id: campaign.campaign_id, patch }).then(() => { setSaved(true); setTimeout(() => setSaved(false), 2000); }).catch(() => {});
   }
   return (
-    <div className="card flex flex-wrap items-end gap-3 text-sm">
-      <label className="text-slate-500">Budget ₹<br /><input className="inp w-32" type="number" value={b} onChange={(e) => setB(e.target.value)} /></label>
-      <label className="text-slate-500">Status<br /><CustomSelect ariaLabel="Campaign status" className="quick-edit-select" value={st} onChange={setSt} options={["planned", "active", "paused", "stopped", "completed"].map((x) => ({ value: x, label: x }))} /></label>
-      <label className="text-slate-500">Owner<br /><CustomSelect ariaLabel="Campaign owner" className="quick-edit-select" value={o} onChange={setO} options={Object.entries(owners).map(([value, label]) => ({ value, label }))} /></label>
+    <div className="card form-row">
+      <label className="field">Budget ₹<input className="inp w-36" type="number" value={b} onChange={(e) => setB(e.target.value)} /></label>
+      <label className="field">Status<CustomSelect ariaLabel="Campaign status" className="w-40" value={st} onChange={setSt} options={["planned", "active", "paused", "stopped", "completed"].map((x) => ({ value: x, label: x }))} /></label>
+      <label className="field">Owner<CustomSelect ariaLabel="Campaign owner" className="w-44" value={o} onChange={setO} options={Object.entries(owners).map(([value, label]) => ({ value, label }))} /></label>
       <button className="btn" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save campaign"}</button>
-      {saved && <span className="text-emerald-700">Saved · analytics updated</span>}
-      {error && <span className="text-red-700">{error}</span>}
+      {saved && <span className="text-emerald-700 text-sm">Saved · analytics updated</span>}
+      {error && <span className="text-red-700 text-sm">{error}</span>}
     </div>
   );
 }

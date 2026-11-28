@@ -41,26 +41,26 @@ export function CampaignTable({ rows, unattributed }: { rows: Row[]; unattribute
     return (typeof av === "string" ? String(av).localeCompare(String(bv)) : Number(av) - Number(bv)) * sort.dir;
   }), [rows, sort]);
   const th = (key: string, label: string, num = true) => (
-    <th className={`${num ? "num" : ""} cursor-pointer select-none hover:text-slate-900`} onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : -1 }))}>
+    <th key={key} className={`sortable ${num ? "num" : ""}`} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : undefined} onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : -1 }))}>
       {label}{sort.key === key ? (sort.dir === 1 ? " ↑" : " ↓") : ""}
     </th>
   );
   return (
-    <div className="overflow-x-auto">
+    <div className="tbl-scroll">
       <table className="tbl">
-        <thead><tr>{th("flag", "Health", false)}{th("campaign_id", "Campaign", false)}{th("owner", "Owner", false)}{COLS.map((c) => <th key={c.key} className="num cursor-pointer" onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? (s.dir === 1 ? -1 : 1) : -1 }))}>{c.label}{sort.key === c.key ? (sort.dir === 1 ? " ↑" : " ↓") : ""}</th>)}</tr></thead>
+        <thead><tr>{th("flag", "Health", false)}{th("campaign_id", "Campaign", false)}{th("owner", "Owner", false)}{COLS.map((c) => th(c.key, c.label))}</tr></thead>
         <tbody>
           {sorted.map((r) => (
-            <tr key={r.campaign_id} className="hover:bg-slate-50">
-              <td title={r.reason}><FlagBadgeClient flag={r.flag} /></td>
-              <td><Link className="font-medium text-blue-700 hover:underline" href={`/campaigns/${r.campaign_id}?${sp.toString()}`}>{r.campaign_id} {r.name}</Link></td>
-              <td>{String(r.owner)}</td>
+            <tr key={r.campaign_id}>
+              <td><FlagBadgeClient flag={r.flag} title={r.reason} /></td>
+              <td className="nowrap"><Link className="link" href={`/campaigns/${r.campaign_id}?${sp.toString()}`}>{r.campaign_id} {r.name}</Link></td>
+              <td className="nowrap">{String(r.owner)}</td>
               {COLS.map((c) => <td key={c.key} className="num">{f(r[c.key], c.fmt)}</td>)}
             </tr>
           ))}
-          <tr className="text-slate-500">
-            <td /><td>Unattributed walk-ins / no first campaign</td><td />
-            {COLS.map((c) => <td key={c.key} className="num">{c.key === "identified" ? unattributed.identified.toLocaleString("en-IN") : c.key === "visitors" ? unattributed.walk_in_visitors.toLocaleString("en-IN") : "n/a"}</td>)}
+          <tr className="dim">
+            <td /><td className="nowrap">Unattributed (walk-ins / no first campaign)</td><td />
+            {COLS.map((c) => <td key={c.key} className="num">{c.key === "identified" ? unattributed.identified.toLocaleString("en-IN") : c.key === "visitors" ? unattributed.walk_in_visitors.toLocaleString("en-IN") : "—"}</td>)}
           </tr>
         </tbody>
       </table>

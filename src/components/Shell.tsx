@@ -6,7 +6,7 @@ import { callMutate } from "./client-api";
 import { CustomSelect } from "./CustomSelect";
 
 const NAV = [
-  ["/", "Performance"], ["/diagnose", "Diagnose"], ["/plan", "Plan"], ["/execution", "Execute"],
+  ["/", "Overview"], ["/campaigns", "Campaigns"], ["/diagnose", "Diagnose"], ["/plan", "Plan"], ["/execution", "Execute"],
 ] as const;
 const ACTORS = ["T03 Meera Iyer", "T04 Arjun Verma", "T05 Nisha Rao", "T06 Dev Malhotra"];
 
@@ -43,29 +43,29 @@ export function Shell({ range, defaultAsOf }: { range: Record<string, { min: str
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
-        <Link href={`/${qs({})}`} className="brand-lockup flex items-center gap-2.5 font-semibold tracking-tight text-slate-900">
+    <header className="app-header">
+      <div className="app-header-inner">
+        <Link href={`/${qs({})}`} className="brand-lockup">
           <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-          <span>RISA <span className="font-normal text-slate-500">/ Growth Center</span></span>
+          <span>RISA <small>/ Growth Center</small></span>
         </Link>
-        <nav className="flex flex-wrap gap-1 text-sm">
+        <nav className="segmented-control" aria-label="Sections">
           {NAV.map(([href, label]) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
-            return <Link key={href} href={`${href}${qs({})}`} className={`rounded-md px-2.5 py-1.5 ${active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</Link>;
+            return <Link key={href} href={`${href}${qs({})}`} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}>{label}</Link>;
           })}
         </nav>
-        <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
-          <label className="flex items-center gap-1 text-slate-500">Data
-            <CustomSelect ariaLabel="Data set" className="shell-select shell-select-data" value={ds} onChange={(value) => go({ ds: value, asOf: null })} options={[{ value: "orig2025", label: "2025 source data" }, { value: "plan2026", label: "2026 plan · simulated demo" }]} />
+        <div className="app-controls">
+          <label className="field">Data
+            <CustomSelect ariaLabel="Data set" className="shell-select-data" value={ds} onChange={(value) => go({ ds: value, asOf: null })} options={[{ value: "orig2025", label: "2025 source data" }, { value: "plan2026", label: "2026 plan · simulated demo" }]} />
           </label>
-          <label className="flex items-center gap-1 text-slate-500">As of
-            <input type="date" value={asOf} min={range[ds].min} max={range[ds].max} onChange={(e) => e.target.value && go({ asOf: e.target.value })} className="rounded-md border border-slate-300 px-2 py-1 text-slate-900" />
+          <label className="field">As of
+            <input type="date" className="inp" value={asOf} min={range[ds].min} max={range[ds].max} onChange={(e) => e.target.value && go({ asOf: e.target.value })} />
           </label>
-          <label className="flex items-center gap-1 text-slate-500">Acting as
-            <CustomSelect ariaLabel="Acting as" className="shell-select shell-select-actor" value={actor} onChange={(value) => { setActor(value); document.cookie = `actor=${encodeURIComponent(value)}; path=/; max-age=31536000`; router.refresh(); }} options={ACTORS.map((actor) => ({ value: actor, label: actor }))} />
+          <label className="field">Acting as
+            <CustomSelect ariaLabel="Acting as" className="shell-select-actor" value={actor} onChange={(value) => { setActor(value); document.cookie = `actor=${encodeURIComponent(value)}; path=/; max-age=31536000`; router.refresh(); }} options={ACTORS.map((a) => ({ value: a, label: a }))} />
           </label>
-          <button onClick={reset} disabled={resetting} className="rounded-md border border-slate-300 px-2 py-1 text-slate-700 hover:bg-slate-100 disabled:opacity-50">{resetting ? "Resetting…" : "Reset to original"}</button>
+          <button onClick={reset} disabled={resetting} className="btn-secondary">{resetting ? "Resetting…" : "Reset data"}</button>
         </div>
       </div>
     </header>

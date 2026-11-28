@@ -19,39 +19,40 @@ export function CampaignManager({ campaigns, owners, canDelete }: { campaigns: C
     for (const k of ks) patch[k] = k === "planned_start" || k === "planned_end" ? (r[k] ? `${r[k]}T09:00:00` : null) : r[k];
     await run("updateCampaign", { campaign_id: r.campaign_id, patch }).catch(() => {});
   }
+  const ownerOpts = Object.entries(owners).map(([value, label]) => ({ value, label }));
   return (
     <section className="card">
-      <h2 className="h2">Campaigns</h2>
-      <p className="muted mb-3">Edit inline, then Save the row. Budget/status changes feed the plan projection and health flags immediately.</p>
-      <div className="overflow-x-auto">
-        <table className="tbl">
-          <thead><tr><th>ID</th><th>Name</th><th>Channel</th><th>Owner</th><th className="num">Budget ₹</th><th>Status</th><th>Start</th><th>End</th><th /></tr></thead>
+      <div className="section-head"><div><h2 className="h2">Campaigns</h2><p className="muted">Edit a row, then Save it. Budget and status changes feed the plan projection and health flags immediately.</p></div></div>
+      <div className="tbl-scroll">
+        <table className="tbl tbl-fixed min-w-[1080px]">
+          <colgroup><col style={{ width: 56 }} /><col /><col style={{ width: 140 }} /><col style={{ width: 150 }} /><col style={{ width: 120 }} /><col style={{ width: 120 }} /><col style={{ width: 140 }} /><col style={{ width: 140 }} /><col style={{ width: canDelete ? 148 : 76 }} /></colgroup>
+          <thead><tr><th>ID</th><th>Name</th><th>Channel</th><th>Owner</th><th className="num">Budget ₹</th><th>Status</th><th>Start</th><th>End</th><th className="actions" /></tr></thead>
           <tbody>{rows.map((r) => {
             const d = dirty(r).length > 0;
             return (
-              <tr key={r.campaign_id} className={d ? "bg-amber-50" : ""}>
-                <td>{r.campaign_id}</td>
-                <td><input className="inp w-48" value={r.name} onChange={(e) => set(r.campaign_id, "name", e.target.value)} /></td>
-                <td><input className="inp w-32" value={r.channel} onChange={(e) => set(r.campaign_id, "channel", e.target.value)} /></td>
-                <td><CustomSelect ariaLabel={`Owner for ${r.campaign_id}`} className="campaign-select" value={r.owner_id} onChange={(value) => set(r.campaign_id, "owner_id", value)} options={Object.entries(owners).map(([value, label]) => ({ value, label }))} /></td>
-                <td className="num"><input type="number" step={1000} className="inp w-28 text-right" value={r.budget} onChange={(e) => set(r.campaign_id, "budget", Number(e.target.value))} /></td>
-                <td><CustomSelect ariaLabel={`Status for ${r.campaign_id}`} className="campaign-select" value={r.status} onChange={(value) => set(r.campaign_id, "status", value)} options={STATUSES.map((s) => ({ value: s, label: s }))} /></td>
-                <td><input type="date" className="inp" value={r.planned_start} onChange={(e) => set(r.campaign_id, "planned_start", e.target.value)} /></td>
-                <td><input type="date" className="inp" value={r.planned_end} onChange={(e) => set(r.campaign_id, "planned_end", e.target.value)} /></td>
-                <td className="space-x-2"><button className="btn" disabled={!d || busy} onClick={() => save(r)}>Save</button>
-                  {canDelete && <button className="text-xs text-red-700 hover:underline" onClick={() => confirm(`Delete ${r.campaign_id}?`) && run("deleteCampaign", { campaign_id: r.campaign_id }).catch(() => {})}>delete</button>}</td>
+              <tr key={r.campaign_id} className={d ? "is-dirty" : ""}>
+                <td className="font-medium">{r.campaign_id}</td>
+                <td><input className="inp ctl-sm w-full" value={r.name} onChange={(e) => set(r.campaign_id, "name", e.target.value)} /></td>
+                <td><input className="inp ctl-sm w-full" value={r.channel} onChange={(e) => set(r.campaign_id, "channel", e.target.value)} /></td>
+                <td><CustomSelect ariaLabel={`Owner for ${r.campaign_id}`} className="w-full ctl-sm" value={r.owner_id} onChange={(value) => set(r.campaign_id, "owner_id", value)} options={ownerOpts} /></td>
+                <td><input type="number" step={1000} className="inp ctl-sm w-full" value={r.budget} onChange={(e) => set(r.campaign_id, "budget", Number(e.target.value))} /></td>
+                <td><CustomSelect ariaLabel={`Status for ${r.campaign_id}`} className="w-full ctl-sm" value={r.status} onChange={(value) => set(r.campaign_id, "status", value)} options={STATUSES.map((s) => ({ value: s, label: s }))} /></td>
+                <td><input type="date" className="inp ctl-sm w-full" value={r.planned_start} onChange={(e) => set(r.campaign_id, "planned_start", e.target.value)} /></td>
+                <td><input type="date" className="inp ctl-sm w-full" value={r.planned_end} onChange={(e) => set(r.campaign_id, "planned_end", e.target.value)} /></td>
+                <td className="actions"><button className={d ? "btn btn-sm" : "btn-secondary btn-sm"} disabled={!d || busy} onClick={() => save(r)}>Save</button>
+                  {canDelete && <button className="btn-danger btn-sm" onClick={() => confirm(`Delete ${r.campaign_id}?`) && run("deleteCampaign", { campaign_id: r.campaign_id }).catch(() => {})}>Delete</button>}</td>
               </tr>
             );
           })}</tbody>
         </table>
       </div>
-      <form className="mt-3 grid gap-2 rounded-lg bg-slate-50 p-3 text-sm md:grid-cols-8" onSubmit={async (e) => { e.preventDefault(); if (!nw.name.trim()) return; await run("createCampaign", { ...nw, planned_start: nw.planned_start ? `${nw.planned_start}T09:00:00` : undefined, planned_end: nw.planned_end ? `${nw.planned_end}T20:00:00` : undefined }).catch(() => {}); }}>
-        <input className="inp md:col-span-2" placeholder="New campaign name" value={nw.name} onChange={(e) => setNw({ ...nw, name: e.target.value })} />
-        <input className="inp" placeholder="channel" value={nw.channel} onChange={(e) => setNw({ ...nw, channel: e.target.value })} />
-        <CustomSelect ariaLabel="New campaign owner" className="campaign-select" value={nw.owner_id} onChange={(owner_id) => setNw({ ...nw, owner_id })} options={Object.entries(owners).map(([value, label]) => ({ value, label }))} />
-        <input className="inp" type="number" step={1000} placeholder="budget" value={nw.budget || ""} onChange={(e) => setNw({ ...nw, budget: Number(e.target.value) })} />
-        <input className="inp" type="date" value={nw.planned_start} onChange={(e) => setNw({ ...nw, planned_start: e.target.value })} />
-        <input className="inp" type="date" value={nw.planned_end} onChange={(e) => setNw({ ...nw, planned_end: e.target.value })} />
+      <form className="subpanel form-grid mt-4 md:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto]" onSubmit={async (e) => { e.preventDefault(); if (!nw.name.trim()) return; await run("createCampaign", { ...nw, planned_start: nw.planned_start ? `${nw.planned_start}T09:00:00` : undefined, planned_end: nw.planned_end ? `${nw.planned_end}T20:00:00` : undefined }).catch(() => {}); }}>
+        <label className="field">New campaign<input className="inp" placeholder="Name" value={nw.name} onChange={(e) => setNw({ ...nw, name: e.target.value })} /></label>
+        <label className="field">Channel<input className="inp" placeholder="e.g. referrals" value={nw.channel} onChange={(e) => setNw({ ...nw, channel: e.target.value })} /></label>
+        <label className="field">Owner<CustomSelect ariaLabel="New campaign owner" value={nw.owner_id} onChange={(owner_id) => setNw({ ...nw, owner_id })} options={ownerOpts} /></label>
+        <label className="field">Budget ₹<input className="inp" type="number" step={1000} placeholder="0" value={nw.budget || ""} onChange={(e) => setNw({ ...nw, budget: Number(e.target.value) })} /></label>
+        <label className="field">Start<input className="inp" type="date" value={nw.planned_start} onChange={(e) => setNw({ ...nw, planned_start: e.target.value })} /></label>
+        <label className="field">End<input className="inp" type="date" value={nw.planned_end} onChange={(e) => setNw({ ...nw, planned_end: e.target.value })} /></label>
         <button className="btn" disabled={busy || !nw.name.trim()}>Add campaign</button>
       </form>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}

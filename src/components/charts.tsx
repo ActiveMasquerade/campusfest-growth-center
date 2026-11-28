@@ -16,12 +16,14 @@ export function PaceChart({ data, eventDate }: { data: PacePoint[]; eventDate: s
   const label = { registrations: "Registered people", identified: "Identified people", spend: "Net spend ₹" }[metric];
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-1 text-xs">
-        {(["registrations", "identified", "spend"] as const).map((m) => (
-          <button key={m} onClick={() => setMetric(m)} className={`rounded-md px-2 py-1 ${metric === m ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`}>{m === "spend" ? "Spend" : m[0].toUpperCase() + m.slice(1)}</button>
-        ))}
-        <span className="ml-3 flex items-center gap-1 text-slate-600"><span className="inline-block h-0.5 w-5" style={{ background: "var(--series-1)" }} /> Actual (cumulative)</span>
-        <span className="flex items-center gap-1 text-slate-600"><span className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: "var(--target)" }} /> Target curve (linear to event start, version in effect)</span>
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="segmented-control segmented-sm" role="group" aria-label="Pace metric">
+          {(["registrations", "identified", "spend"] as const).map((m) => (
+            <button key={m} type="button" aria-pressed={metric === m} onClick={() => setMetric(m)} className={metric === m ? "is-active" : ""}>{m === "spend" ? "Spend" : m[0].toUpperCase() + m.slice(1)}</button>
+          ))}
+        </div>
+        <span className="fine flex items-center gap-1.5"><span className="inline-block h-0.5 w-5" style={{ background: "var(--series-1)" }} /> Actual (cumulative)</span>
+        <span className="fine flex items-center gap-1.5"><span className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: "var(--target)" }} /> Target path</span>
       </div>
       <div className="h-64">
         <ResponsiveContainer>
@@ -45,7 +47,7 @@ export function HBar({ data, height = 220, valueLabel = "People", color = "var(-
       <ResponsiveContainer>
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 56, left: 8, bottom: 4 }} barCategoryGap={6}>
           <XAxis type="number" hide />
-          <YAxis type="category" dataKey="label" tick={AXIS} width={190} />
+          <YAxis type="category" dataKey="label" tick={{ ...AXIS, fill: "#c4c4ca" }} width={200} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={TOOLTIP} formatter={(v) => [fmtFull(v), valueLabel]} cursor={{ fill: "#28282c" }} />
           <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} isAnimationActive={false}>
             <LabelList dataKey="value" position="right" formatter={(v) => fmtFull(v)} style={{ fontSize: 11, fill: "#d4d4d8" }} />
@@ -62,8 +64,8 @@ export function Bars({ data, xKey, yKey, label, height = 200, highlight, money =
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={GRID} vertical={false} />
-          <XAxis dataKey={xKey} tick={AXIS} />
-          <YAxis tick={AXIS} tickFormatter={fmtN} width={44} />
+          <XAxis dataKey={xKey} tick={AXIS} axisLine={{ stroke: GRID }} tickLine={false} />
+          <YAxis tick={AXIS} tickFormatter={fmtN} width={44} axisLine={false} tickLine={false} />
           <Tooltip contentStyle={TOOLTIP} formatter={(v) => [(money ? "₹" : "") + fmtFull(v), label]} cursor={{ fill: "#28282c" }} />
           <Bar dataKey={yKey} radius={[4, 4, 0, 0]} isAnimationActive={false}>
             {data.map((r, i) => <Cell key={i} fill={highlight && (highlight.op === ">" ? Number(r[highlight.key]) > highlight.value : Number(r[highlight.key]) <= highlight.value) ? "var(--series-2)" : "var(--series-1)"} />)}
@@ -78,7 +80,7 @@ export function Bars({ data, xKey, yKey, label, height = 200, highlight, money =
 export function TrendLines({ data, lines, height = 220 }: { data: Record<string, unknown>[]; lines: { key: string; label: string; color: string }[]; height?: number }) {
   return (
     <div>
-      <div className="mb-1 flex gap-3 text-xs text-slate-600">
+      <div className="fine mb-2 flex gap-3">
         {lines.map((l) => <span key={l.key} className="flex items-center gap-1"><span className="inline-block h-0.5 w-4" style={{ background: l.color }} />{l.label}</span>)}
       </div>
       <div style={{ height }}>
@@ -87,7 +89,7 @@ export function TrendLines({ data, lines, height = 220 }: { data: Record<string,
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="period" tick={AXIS} tickFormatter={(d: string) => d.slice(5)} minTickGap={24} />
             <YAxis tick={AXIS} tickFormatter={fmtN} width={40} />
-            <Tooltip formatter={(v, n) => [fmtFull(v), lines.find((l) => l.key === n)?.label ?? n]} />
+            <Tooltip contentStyle={TOOLTIP} formatter={(v, n) => [fmtFull(v), lines.find((l) => l.key === n)?.label ?? n]} />
             {lines.map((l) => <Line key={l.key} type="monotone" dataKey={l.key} stroke={l.color} strokeWidth={2} dot={false} isAnimationActive={false} />)}
           </LineChart>
         </ResponsiveContainer>
