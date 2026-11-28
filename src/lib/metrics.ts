@@ -10,7 +10,8 @@
  *  - registration status at D = latest history row with effective_at <= end of D
  *  - anonymous counts (impressions, clicks, sessions, form starts) are never added to people
  */
-import { q, getVersion, type DatasetId } from "./db";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { batch, q, getVersion, lastWriteAt, type DatasetId } from "./db";
 import { ensureSeeded } from "./seed";
 import { DEFAULT_ASSUMPTIONS, DEFAULT_PROJECTION, DEFAULT_RULES, type Flag, type ModelAssumptions, type ProjectionSettings, type Rule, type RuleMetric } from "./defaults";
 
@@ -52,26 +53,60 @@ export interface Data {
 
 /* ------------------------------------------------------------------ loading */
 
-const cache = new Map<DatasetId, Data>();
+const cache = new Map<DatasetId, { data: Data; checkedAt: number }>();
+/** How long a version check is trusted. Writes made by this instance invalidate immediately;
+ *  writes from another serverless instance are picked up within this window. */
+const VERSION_TTL_MS = 3000;
 
 export async function getData(dataset: DatasetId): Promise<Data> {
+  const hit = cache.get(dataset);
+  const now = Date.now();
+  if (hit && now - hit.checkedAt < VERSION_TTL_MS && lastWriteAt(dataset) < hit.checkedAt) return hit.data;
   let v = await getVersion(dataset);
   if (v === null) {
     await ensureSeeded();
     v = (await getVersion(dataset)) ?? 0;
   }
-  const hit = cache.get(dataset);
-  if (hit && hit.version === v) return hit;
+  if (hit && hit.data.version === v) {
+    hit.checkedAt = Date.now();
+    return hit.data;
+  }
   const d = await load(dataset, v);
-  cache.set(dataset, d);
+  cache.set(dataset, { data: d, checkedAt: Date.now() });
   return d;
 }
 
 const n = (x: unknown) => Number(x ?? 0);
 const s = (x: unknown) => (x === null || x === undefined ? null : String(x));
 
-async function load(ds: DatasetId, version: number): Promise<Data> {
-  const [ev, targets, owners, camps, daily, people, inter, regs, hist, chk, manual, bets, settings, meta] = await Promise.all([
+type Rows = Record<string, unknown>[];
+type RawTables = [Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, { key: string; value: string }[], { import_report: string | null }[]];
+
+async function readSnapshot(ds: DatasetId, version: number): Promise<RawTables | null> {
+  try {
+    const r = await q<{ payload: ArrayBuffer | Uint8Array }>(`SELECT payload FROM snapshots WHERE dataset=? AND version=?`, [ds, version]);
+    if (!r.length || !r[0].payload) return null;
+    const buf = Buffer.from(r[0].payload instanceof Uint8Array ? r[0].payload : new Uint8Array(r[0].payload));
+    return JSON.parse(gunzipSync(buf).toString("utf8")) as RawTables;
+  } catch {
+    return null;
+  }
+}
+
+async function writeSnapshot(ds: DatasetId, version: number, tables: RawTables) {
+  try {
+    const payload = gzipSync(Buffer.from(JSON.stringify(tables)), { level: 6 });
+    await batch([
+      { sql: `INSERT OR REPLACE INTO snapshots (dataset, version, payload, created_at) VALUES (?,?,?,?)`, args: [ds, version, new Uint8Array(payload), new Date().toISOString()] },
+      { sql: `DELETE FROM snapshots WHERE dataset=? AND version<>?`, args: [ds, version] },
+    ]);
+  } catch {
+    /* a snapshot is only an optimisation */
+  }
+}
+
+async function readTables(ds: DatasetId): Promise<RawTables> {
+  return Promise.all([
     q(`SELECT * FROM event WHERE dataset=?`, [ds]),
     q(`SELECT * FROM targets WHERE dataset=? ORDER BY effective_at`, [ds]),
     q(`SELECT * FROM owners WHERE dataset=?`, [ds]),
@@ -86,7 +121,16 @@ async function load(ds: DatasetId, version: number): Promise<Data> {
     q(`SELECT * FROM bets WHERE dataset=? ORDER BY bet_id`, [ds]),
     q<{ key: string; value: string }>(`SELECT key, value FROM settings WHERE dataset=?`, [ds]),
     q<{ import_report: string | null }>(`SELECT import_report FROM meta WHERE dataset=?`, [ds]),
-  ]);
+  ]) as Promise<RawTables>;
+}
+
+async function load(ds: DatasetId, version: number): Promise<Data> {
+  let tables = await readSnapshot(ds, version);
+  if (!tables) {
+    tables = await readTables(ds);
+    await writeSnapshot(ds, version, tables);
+  }
+  const [ev, targets, owners, camps, daily, people, inter, regs, hist, chk, manual, bets, settings, meta] = tables;
   const ownerMap: Record<string, string> = {};
   for (const o of owners) ownerMap[String(o.owner_id)] = String(o.name);
   const st: Record<string, unknown> = {};
@@ -134,6 +178,26 @@ export const daysBetween = (a: string, b: string) =>
 const div = (a: number, b: number) => (b ? a / b : null);
 const r1 = (x: number | null) => (x === null ? null : Math.round(x * 10) / 10);
 const r4 = (x: number | null) => (x === null ? null : Math.round(x * 10000) / 10000);
+
+/** Date ranges for the header, from one small query (the layout must not load whole datasets). */
+let rangeCache: { at: number; value: Record<DatasetId, { min: string; max: string; def: string }> } | null = null;
+export async function getRanges(): Promise<Record<DatasetId, { min: string; max: string; def: string }>> {
+  if (rangeCache && Date.now() - rangeCache.at < VERSION_TTL_MS && lastWriteAt("orig2025") < rangeCache.at && lastWriteAt("plan2026") < rangeCache.at) return rangeCache.value;
+  const rows = await q<{ dataset: DatasetId; history_start: string; history_end: string; last_daily: string | null; last_manual: string | null }>(
+    `SELECT e.dataset, e.history_start, e.history_end,
+       (SELECT MAX(activity_date) FROM daily_marketing d WHERE d.dataset = e.dataset) AS last_daily,
+       (SELECT MAX(entry_date) FROM manual_entries m WHERE m.dataset = e.dataset) AS last_manual
+     FROM event e`,
+  );
+  const fallback = { orig2025: { min: "2025-01-15", max: "2025-04-20", def: "2025-04-20" }, plan2026: { min: "2026-01-12", max: "2026-04-19", def: "2026-02-01" } };
+  const value = { ...fallback };
+  for (const r of rows) {
+    const def = r.dataset === "plan2026" ? [r.last_daily, r.last_manual].filter(Boolean).sort().at(-1) ?? r.history_start : r.history_end;
+    value[r.dataset] = { min: r.history_start, max: r.history_end, def: def as string };
+  }
+  rangeCache = { at: Date.now(), value };
+  return value;
+}
 
 export function defaultAsOf(d: Data): string {
   if (d.dataset === "plan2026") {

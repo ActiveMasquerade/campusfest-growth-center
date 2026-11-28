@@ -60,6 +60,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, dataset TEXT, title TEXT NOT NULL, description TEXT, campaign_id TEXT, bet_id TEXT, owner_id TEXT, due_date TEXT, status TEXT DEFAULT 'todo', priority TEXT DEFAULT 'medium', source TEXT DEFAULT 'manual', rationale TEXT, created_at TEXT, updated_at TEXT)`,
   `CREATE TABLE IF NOT EXISTS settings (dataset TEXT, key TEXT, value TEXT, PRIMARY KEY (dataset, key))`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, dataset TEXT, actor TEXT, entity TEXT, entity_id TEXT, action TEXT, before TEXT, after TEXT, at TEXT, via TEXT)`,
+  // gzipped JSON snapshot of a dataset's rows at a version: one small read instead of 14 large ones on cold start
+  `CREATE TABLE IF NOT EXISTS snapshots (dataset TEXT, version INTEGER, payload BLOB, created_at TEXT, PRIMARY KEY (dataset, version))`,
   `CREATE TABLE IF NOT EXISTS chat_sessions (id TEXT PRIMARY KEY, messages TEXT NOT NULL, pending_events TEXT, created_at TEXT, updated_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS ix_tasks_ds ON tasks(dataset)`,
   `CREATE INDEX IF NOT EXISTS ix_audit_ds ON audit_log(dataset, id)`,
@@ -87,20 +89,38 @@ export async function q<T = Record<string, unknown>>(sql: string, args: unknown[
 
 export async function exec(sql: string, args: unknown[] = []) {
   await ensureSchema();
-  return db().execute({ sql, args: args as never });
+  const r = await db().execute({ sql, args: args as never });
+  if (!/^\s*select/i.test(sql)) lastAnyWrite = Date.now();
+  return r;
 }
 
 export async function batch(stmts: InStatement[]) {
   await ensureSchema();
-  if (stmts.length <= 60) return db().batch(stmts, "write");
-  // large loads (seeding) go in chunks so remote (HTTP) databases don't hit request-size limits
-  const out = [];
-  for (let i = 0; i < stmts.length; i += 40) out.push(...(await db().batch(stmts.slice(i, i + 40), "write")));
-  return out;
+  try {
+    if (stmts.length <= 60) return await db().batch(stmts, "write");
+    // large loads (seeding) go in chunks so remote (HTTP) databases don't hit request-size limits
+    const out = [];
+    for (let i = 0; i < stmts.length; i += 40) out.push(...(await db().batch(stmts.slice(i, i + 40), "write")));
+    return out;
+  } finally {
+    lastAnyWrite = Date.now();
+  }
+}
+
+/** Local write tracking: lets the metrics cache skip the version round trip briefly, except right after a write. */
+const lastLocalWrite: Partial<Record<DatasetId, number>> = {};
+let lastAnyWrite = 0;
+export function markWrite(dataset: DatasetId) {
+  lastLocalWrite[dataset] = Date.now();
+}
+/** Most recent write by this instance that could affect `dataset` (marked both before and after commit). */
+export function lastWriteAt(dataset: DatasetId) {
+  return Math.max(lastLocalWrite[dataset] ?? 0, lastAnyWrite);
 }
 
 /** Bump the dataset version so the in-memory metrics cache is invalidated everywhere. */
 export async function bumpVersion(dataset: DatasetId) {
+  markWrite(dataset);
   await exec(
     `INSERT INTO meta (dataset, version) VALUES (?, 1) ON CONFLICT(dataset) DO UPDATE SET version = version + 1`,
     [dataset],

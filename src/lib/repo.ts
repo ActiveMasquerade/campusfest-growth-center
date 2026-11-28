@@ -3,7 +3,7 @@
  * before/after, and (3) bumps the dataset version so analytics recompute from the DB.
  */
 import type { InStatement } from "@libsql/client";
-import { batch, nowIST, q, type DatasetId } from "./db";
+import { batch, markWrite, nowIST, q, type DatasetId } from "./db";
 import { resetDataset } from "./seed";
 
 export const TASK_STATUSES = ["todo", "in_progress", "blocked", "done"] as const;
@@ -21,7 +21,10 @@ const audit = (ds: DatasetId, actor: string, entity: string, id: string, action:
   sql: `INSERT INTO audit_log (dataset, actor, entity, entity_id, action, before, after, at, via) VALUES (?,?,?,?,?,?,?,?,?)`,
   args: [ds, actor, entity, id, action, before === undefined ? null : JSON.stringify(before), after === undefined ? null : JSON.stringify(after), nowIST(), via],
 });
-const bump = (ds: DatasetId): InStatement => ({ sql: `UPDATE meta SET version = version + 1 WHERE dataset = ?`, args: [ds] });
+const bump = (ds: DatasetId): InStatement => {
+  markWrite(ds);
+  return { sql: `UPDATE meta SET version = version + 1 WHERE dataset = ?`, args: [ds] };
+};
 
 export interface Ctx { dataset: DatasetId; actor: string; via?: "ui" | "copilot" }
 

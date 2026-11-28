@@ -1,5 +1,5 @@
 import type { InStatement } from "@libsql/client";
-import { batch, bumpVersion, exec, nowIST, type DatasetId } from "./db";
+import { batch, bumpVersion, exec, markWrite, nowIST, type DatasetId } from "./db";
 import { readSource } from "./etl";
 import { DEFAULT_ASSUMPTIONS, DEFAULT_RULES, DEFAULT_PROJECTION } from "./defaults";
 
@@ -19,7 +19,8 @@ function inserts(table: string, cols: string[], rows: unknown[][], chunk = 150):
 }
 
 async function wipe(dataset: DatasetId, includeTasks: boolean) {
-  const stmts: InStatement[] = DATA_TABLES.map((t) => ({ sql: `DELETE FROM ${t} WHERE dataset = ?`, args: [dataset] }));
+  markWrite(dataset);
+  const stmts: InStatement[] = [...DATA_TABLES, "snapshots"].map((t) => ({ sql: `DELETE FROM ${t} WHERE dataset = ?`, args: [dataset] }));
   if (includeTasks) stmts.push({ sql: `DELETE FROM tasks WHERE dataset = ?`, args: [dataset] });
   await batch(stmts);
 }
