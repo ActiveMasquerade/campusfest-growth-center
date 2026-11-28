@@ -4,7 +4,7 @@ A working growth analytics dashboard, campaign and task manager, and embedded AI
 
 | | |
 |---|---|
-| Live app | _add Vercel URL_ |
+| Live app | https://campusfest-growth-center-cyan.vercel.app |
 | Code | https://github.com/ActiveMasquerade/campusfest-growth-center |
 | Demo video | _add link_ (3.5 min, captioned; regenerate with `scripts/record-demo.mjs`; script in [§8.6](#86-demo-workflow-insight--recommendation--confirmed-task--analytics-update)) |
 | Strategy deck (Part 1) | _add PDF link_ |
