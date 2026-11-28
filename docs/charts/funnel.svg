@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="390" viewBox="0 0 860 390" font-family="Geist, Inter, -apple-system, Segoe UI, sans-serif">
+<rect width="860" height="390" rx="16" fill="#ffffff"/>
+<text x="28" y="40" font-size="17" font-weight="600" fill="#101114">People funnel · CampusFest 2025</text>
+<text x="28" y="62" font-size="12.5" fill="#6b707a">External, deduplicated, verified people as of 20 Apr 2025. Biggest loss: registered → attended (875 people).</text>
+<text x="188" y="110" font-size="12.5" fill="#33363d" text-anchor="end">Identified</text>
+<rect x="200" y="91" width="470" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="91" width="470" height="30" rx="6" fill="#ffd9cc"/>
+<text x="678" y="110" font-size="12.5" font-weight="600" fill="#101114">3,625</text>
+<text x="188" y="150" font-size="12.5" fill="#33363d" text-anchor="end">Started form</text>
+<rect x="200" y="131" width="470" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="131" width="398.6896551724138" height="30" rx="6" fill="#ff4a1c"/>
+<text x="606.6896551724137" y="150" font-size="12.5" font-weight="600" fill="#101114">3,075</text>
+<text x="188" y="190" font-size="12.5" fill="#33363d" text-anchor="end">Registered</text>
+<rect x="200" y="171" width="470" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="171" width="363.0344827586207" height="30" rx="6" fill="#ff4a1c"/>
+<text x="571.0344827586207" y="190" font-size="12.5" font-weight="600" fill="#101114">2,800</text>
+<text x="188" y="230" font-size="12.5" fill="#33363d" text-anchor="end">Confirmed</text>
+<rect x="200" y="211" width="470" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="211" width="324.1379310344828" height="30" rx="6" fill="#ff4a1c"/>
+<text x="532.1379310344828" y="230" font-size="12.5" font-weight="600" fill="#101114">2,500</text>
+<text x="188" y="270" font-size="12.5" fill="#33363d" text-anchor="end">Attended (registered)</text>
+<rect x="200" y="251" width="470" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="251" width="249.5862068965517" height="30" rx="6" fill="#ff4a1c"/>
+<text x="457.5862068965517" y="270" font-size="12.5" font-weight="600" fill="#101114">1,925<tspan font-weight="400" fill="#6b707a">  show rate 68.8%</tspan></text>
+<text x="188" y="310" font-size="12.5" fill="#33363d" text-anchor="end">+ Walk-ins</text>
+<rect x="200" y="291" width="470" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="291" width="16.20689655172414" height="30" rx="6" fill="#8b7cf6"/>
+<text x="224.20689655172413" y="310" font-size="12.5" font-weight="600" fill="#101114">125</text>
+<text x="188" y="350" font-size="12.5" fill="#33363d" text-anchor="end">= Unique visitors</text>
+<rect x="200" y="331" width="470" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="331" width="265.7931034482759" height="30" rx="6" fill="#101114"/>
+<text x="473.7931034482759" y="350" font-size="12.5" font-weight="600" fill="#101114">2,050<tspan font-weight="400" fill="#6b707a">  93.2% of 2,200 target</tspan></text>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="390" viewBox="0 0 860 390" font-family="Geist, Inter, -apple-system, Segoe UI, sans-serif">
+<rect width="860" height="390" rx="16" fill="#ffffff"/>
+<text x="28" y="40" font-size="17" font-weight="600" fill="#101114">Cost per verified visitor by campaign</text>
+<text x="28" y="62" font-size="12.5" fill="#6b707a">Orange = show rate below 60%. Blended: ₹133.7 per visitor.</text>
+<text x="188" y="110" font-size="12.5" fill="#33363d" text-anchor="end">Student Referrals</text>
+<rect x="200" y="91" width="430" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="91" width="88.04154302670622" height="30" rx="6" fill="#101114"/>
+<text x="296.0415430267062" y="110" font-size="12.5" font-weight="600" fill="#101114">₹69<tspan font-weight="400" fill="#6b707a">  show rate 78.6%</tspan></text>
+<text x="188" y="150" font-size="12.5" fill="#33363d" text-anchor="end">Organic Search</text>
+<rect x="200" y="131" width="430" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="131" width="91.86943620178042" height="30" rx="6" fill="#101114"/>
+<text x="299.86943620178045" y="150" font-size="12.5" font-weight="600" fill="#101114">₹72<tspan font-weight="400" fill="#6b707a">  show rate 78.0%</tspan></text>
+<text x="188" y="190" font-size="12.5" fill="#33363d" text-anchor="end">College Partnerships</text>
+<rect x="200" y="171" width="430" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="171" width="103.35311572700297" height="30" rx="6" fill="#101114"/>
+<text x="311.353115727003" y="190" font-size="12.5" font-weight="600" fill="#101114">₹81<tspan font-weight="400" fill="#6b707a">  show rate 85.6%</tspan></text>
+<text x="188" y="230" font-size="12.5" fill="#33363d" text-anchor="end">Community Groups</text>
+<rect x="200" y="211" width="430" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="211" width="123.76854599406528" height="30" rx="6" fill="#101114"/>
+<text x="331.7685459940653" y="230" font-size="12.5" font-weight="600" fill="#101114">₹97<tspan font-weight="400" fill="#6b707a">  show rate 82.5%</tspan></text>
+<text x="188" y="270" font-size="12.5" fill="#33363d" text-anchor="end">Campus Ambassadors</text>
+<rect x="200" y="251" width="430" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="251" width="137.80415430267064" height="30" rx="6" fill="#101114"/>
+<text x="345.80415430267067" y="270" font-size="12.5" font-weight="600" fill="#101114">₹108<tspan font-weight="400" fill="#6b707a">  show rate 75.0%</tspan></text>
+<text x="188" y="310" font-size="12.5" fill="#33363d" text-anchor="end">Paid Social</text>
+<rect x="200" y="291" width="430" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="291" width="349.6142433234421" height="30" rx="6" fill="#ff4a1c"/>
+<text x="557.6142433234421" y="310" font-size="12.5" font-weight="600" fill="#101114">₹274<tspan font-weight="400" fill="#6b707a">  show rate 50.0%</tspan></text>
+<text x="188" y="350" font-size="12.5" fill="#33363d" text-anchor="end">Creator Partners</text>
+<rect x="200" y="331" width="430" height="30" rx="6" fill="#f3f4f6"/>
+<rect x="200" y="331" width="430" height="30" rx="6" fill="#ff4a1c"/>
+<text x="638" y="350" font-size="12.5" font-weight="600" fill="#101114">₹337<tspan font-weight="400" fill="#6b707a">  show rate 50.0%</tspan></text>
+</svg>

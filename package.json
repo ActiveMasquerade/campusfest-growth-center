@@ -12,7 +12,8 @@
     "seed:2025": "tsx scripts/seed.ts 2025",
     "seed:2026": "tsx scripts/seed.ts 2026",
     "ask": "tsx scripts/ask.ts",
-    "eval": "tsx scripts/eval-copilot.ts"
+    "eval": "tsx scripts/eval-copilot.ts",
+    "charts": "tsx scripts/make-charts.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

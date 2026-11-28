@@ -1,68 +1,392 @@
-# Growth Center: CampusFest attendee growth (RISA Labs Growth APM, Challenge A)
+# Growth Center: CampusFest attendee growth
 
-A working growth analytics dashboard, campaign and task manager, and embedded AI Growth Analyst & Copilot, built on the supplied `Attendee_Dataset.xlsx`.
+RISA Labs Growth APM assignment · **Challenge A: Attendee Growth** · **Chennai**
+
+Growth Center is a working growth analytics dashboard, a campaign and task manager, and an embedded AI Growth Analyst & Copilot. It's built on the supplied `Attendee_Dataset.xlsx`, and every number it shows is computed live from a database you can edit.
 
 | | |
 |---|---|
 | Live app | https://campusfest-growth-center-cyan.vercel.app |
 | Code | https://github.com/ActiveMasquerade/campusfest-growth-center |
-| Demo video | _add link_ (3.5 min, captioned; regenerate with `scripts/record-demo.mjs`; script in [§8.6](#86-demo-workflow-insight--recommendation--confirmed-task--analytics-update)) |
+| Demo video | _add link_ (captioned walkthrough; regenerate with `scripts/record-demo.mjs`) |
 | Strategy deck (Part 1) | _add PDF link_ |
-| Challenge / city | **A: Attendee Growth**, **Chennai** |
+
+![Growth Center overview](docs/screens/overview.png)
+
+**See it in action**
+
+| Dashboard tour | Copilot: insight → recommendation → confirmed change |
+|---|---|
+| ![Dashboard tour: time travel, drill-down and live budget simulation](docs/gifs/tour.gif) | ![Copilot workflow](docs/gifs/copilot.gif) |
+
+**Contents**
+1. [Summary](#1-summary)
+2. [Usage guide](#2-usage-guide)
+3. [How it works](#3-how-it-works)
+4. [Spec](#4-spec)
+5. [Data handling and verified baseline](#5-data-handling-and-verified-baseline)
+6. [Strategy: targets, model, prioritisation, experiments](#6-strategy)
+7. [Setup and deployment](#7-setup-and-deployment)
+8. [Testing and evaluation](#8-testing-and-evaluation)
+9. [Tools, plans and AI assistance](#9-tools-plans-and-ai-assistance)
+10. [Known limitations](#10-known-limitations)
 
 ---
 
 ## 1. Summary
 
-- **Goal:** maximise people who *actually attend*. The 2025 baseline was **2,050 unique verified external visitors**, 93.2% of the 2,200 target.
-- **2026 plan on the same ₹3.0L budget:** **2,630 attendees (base)** and **3,100 (stretch)**. The extra attendees come from moving money out of Paid Social and Creators (50% show rates, ₹274 and ₹337 per visitor) into Referrals, Clubs and Search/Community (79–86% show rates, ₹69–₹97 per visitor), plus a show-up engine.
-- **Product:** one metrics layer (`src/lib/metrics.ts`) feeds the dashboard, the decision rules, the planning model and every copilot tool, so the UI and the chatbot cannot disagree.
-  - Every change is saved to a database, recorded in an audit log, and recomputed immediately.
-  - Reset reloads the original xlsx.
+- **Goal:** maximise the number of people who *actually attend*.
+  - 2025 baseline: **2,050 unique verified external visitors**, 93.2% of the 2,200 target, on ₹2,74,000 net spend (₹133.7 per visitor).
+- **Diagnosis:** Paid Social and Creator Partners took 55% of spend but delivered 27% of registered visitors, at 50% show rates.
+  - Referrals, College Partnerships, Search and Community converted at 78–86% for ₹69–₹97 per visitor.
+- **2026 plan on the same ₹3.0L budget:**
+  - Base: **2,635 attendees** at ₹113.9 each. Stretch: **3,110** at ₹96.5.
+  - The extra attendees come from moving money into the efficient channels and funding a show-up engine.
+![Where the money went vs where attendees came from](docs/charts/spend-vs-visitors.svg)
 
-## 2. Challenge choice and city
+![2025 vs 2026 plan](docs/charts/plan-2026.svg)
 
-- **Why Challenge A:** attendance is the outcome that pays for everything else (sponsors, footfall, brand). The dataset has verified, person-level attendance, so we can measure it honestly instead of using reach as a proxy.
-- **Why Chennai:**
-  - There are 443 colleges and universities in Chennai district (AISHE HEI directory, https://aishe.gov.in).
-  - Large fests already draw big crowds. IIT Madras press releases put Saarang at about 80k footfall.
-  - That density makes **club partnerships and peer referrals**, the channels that performed best in 2025, scalable.
-- _Sources were used in the deck; the candidate should add exact page links here._
+- **Product:** one metrics layer feeds the dashboard, the decision rules, the planning model and every copilot tool, so the UI and the chatbot cannot disagree.
+  - Every edit is saved, audited and reflected everywhere on the next render.
+  - "Reset data" reloads the original xlsx.
 
-## 3. Data handling: every cleaning rule and where it is implemented
+---
+
+## 2. Usage guide
+
+### 2.1 The top bar (on every page)
+
+| Control | What it does |
+|---|---|
+| **Overview · Campaigns · Diagnose · Plan & allocate · Execute** | The five sections of the app. |
+| **Ask Copilot** | Opens the AI Growth Analyst panel (§2.7). It always answers for the dataset and date selected below. |
+| **Dataset** | **CampusFest 2025 · source data** is the provided xlsx; graders test the chatbot here. **CampusFest 2026 · plan (simulated)** is the 2026 plan from the deck: budgets, five bets and tasks, plus three weeks of clearly labelled simulated actuals. |
+| **As of** | Every number is a snapshot at the *end of this day, IST*. Later outcomes never leak into earlier dates, and the target version in effect on that date is used. Try 15 Feb, 1 Mar (launch plan) and 20 Mar (revised plan) 2025. |
+| **Acting as** | Which owner you are (Meera Iyer, Arjun Verma, Nisha Rao, Dev Malhotra). Every change records this in the audit log. |
+| **Reset data** | Reloads the current dataset from source (the xlsx for 2025, the deck seed for 2026), discarding edits. For 2025 you can choose to keep tasks. |
+
+### 2.2 Overview: "how are we doing?"
+
+![Overview page](docs/screens/overview-full.png)
+
+- **KPI strip:**
+  - Identified people, Registered, Confirmed, Attended (unique), Net spend and Cost per visitor.
+  - Each target-bearing KPI shows a tinted **% of target** pill (green ≥ 100%, amber 90–100%, red < 90%) and a progress line.
+  - Before the event, cells also show a **projected** final value; the method and assumptions appear under the strip.
+- **People funnel:**
+  - Identified → started form → registered → confirmed → attended, plus walk-ins.
+  - Each bar sits in a hatched track scaled to the first stage. The red badge is the drop-off from the previous step.
+  - The four conversion rates appear underneath.
+- **Goal tracking:**
+  - Folder tiles for visitors, registrations and identified people: *On track*, *At risk* or *Off track* against the target version in effect.
+  - Also shows budget used and the show rate.
+- **Campaign insights:** every campaign sorted by spend, with show rate, ₹/visitor, a weekly-registrations sparkline and its health flag.
+  - Campaigns flagged *Stop* or *Change* get an **Insight** line with the rule that fired and the suggested action.
+- **Pace vs target:** cumulative actual against a linear path to the target in effect each day. Switch between registrations, identified and spend.
+- **Next-edition projection** and **Anonymous reach:** the planning model on current budgets, and the anonymous platform counts (impressions, clicks, sessions), which are deliberately kept apart from people.
+
+### 2.3 Campaigns: "which campaigns work?"
+
+![Campaigns table](docs/screens/campaigns.png)
+
+- The full KPI table, sortable by any column:
+  - spend, budget used, impressions, clicks and CTR;
+  - identified people, registrants, confirm %, visitors, show rate;
+  - ₹/reg, ₹/visitor and ₹/reg over the last 30 days;
+  - opt-out rate and form completion.
+- An unattributed row for walk-ins.
+- **Filters:** a "window from" date (cohort view) and campaign checkboxes.
+- **Decision flags explained** lists every rule each campaign matched.
+- **Click a campaign** to open its drill-down:
+  - an inline editor for budget, status and owner;
+  - eight KPIs;
+  - charts of weekly spend, weekly registrations and monthly ₹/registration (bars over the ₹200 guardrail are highlighted);
+  - the campaign's own funnel, its status mix, the rules it matched, and its tasks.
+
+![Campaign drill-down: Paid Social](docs/screens/campaign-detail.png)
+
+### 2.4 Diagnose: "where is growth leaking, and why?"
+
+![Diagnose page](docs/screens/diagnose.png)
+
+- **Bottleneck finder:** the biggest drop overall, the biggest drop per campaign, and a chart of where the registered → attended loss sits (low show-rate campaigns highlighted).
+- **Variance vs target:**
+  - actual vs final target vs where the linear path says you should be by now;
+  - off-pace KPIs (more than 15% behind) are highlighted.
+- **What drove change this week:** the last 7 days vs the previous 7, by campaign (registrations, spend, ₹/reg).
+- **Engagement vs show rate:** show rate with and without each engagement (brochure, question, email sent/opened/clicked, opted out), and by registration lead time. It's labelled **correlational**, with small-sample warnings.
+- **Event-day attendance:** unique visitors per day, people who came on both days, and visit-days per visitor.
+
+### 2.5 Plan & allocate: "what should we fund?"
+
+![Plan & allocate: budget simulator](docs/screens/plan.png)
+
+- **Budget reallocation simulator:**
+  - Edit any campaign's budget, or the assumptions (scale-up penalty, cut factor, show-rate lift, recovered forms, walk-ins, capacity).
+  - Projected attendees, registrations, cost per attendee, total budget vs limit, and peak day vs capacity update live, showing the change against the current plan.
+  - Each row shows the formula used.
+  - **Apply** saves the budgets (audited). **Save assumptions** persists the assumptions.
+  - Base and Stretch scenarios are one click apart.
+- **Bets & prioritisation:**
+  - the five strategy bets (2026 dataset) with their editable inputs;
+  - score = Δ attendees × confidence ÷ ₹k, re-ranked live.
+- **Scale / Change / Stop rules:** every threshold is editable. Saving re-flags campaigns everywhere, including in the copilot.
+- **Targets:** the versioned targets with their effective dates, editable.
+
+### 2.6 Execute: "make it happen"
+
+![Execute: tasks, campaigns, data entry and audit log](docs/screens/execute.png)
+
+- **Tasks & action items:**
+  - Create, edit inline (title, owner, due date, status, priority, campaign) and delete.
+  - Filter by status, owner and source.
+  - Overdue dates turn red relative to the as-of date.
+  - Tasks created through the copilot are tagged **ai**.
+- **Campaigns:** edit name, channel, owner, budget, status and dates, then Save the row. Add new campaigns. In the 2026 plan you can also delete them.
+- **Data entry & corrections:**
+  - add spend or activity rows (negative = vendor credit);
+  - add aggregate metric entries (for 2026 weekly actuals);
+  - edit or delete spend ledger rows;
+  - on the 2025 data, change a registration's status as of a date. This is appended as a new history version, so earlier snapshots stay correct.
+- **Audit log:** who changed what, before and after, when (IST), and whether it came from the UI, a reset, or a confirmed copilot proposal.
+
+### 2.7 Ask Copilot
+
+The copilot answers from the app's data through tools; it does no mental arithmetic and has no outside knowledge of the event.
+
+- **Ask anything about the selected dataset and date.** For example:
+  - "Which campaign is our biggest problem?"
+  - "Where is the biggest drop-off?"
+  - "How were we tracking on 1 March?"
+  - "Did nurture emails help?"
+  - "Compare Paid Social and College Partnerships"
+  - "Why is spend on 11 April higher than the final total?"
+- **Answers label Evidence vs Judgement/Assumption** and cite the tools used.
+  - Expand **Data used** under any answer to see every tool call with its inputs and output.
+- **Ask follow-ups** ("Why?", "What should we do?"). The conversation is kept.
+- **Ask for what-ifs:** "What if we move ₹30k from Paid Social to Referrals and Clubs?" runs the planning model and states the assumptions.
+- **Ask it to act:** "Do it and make a task for Arjun to cut paid by Friday."
+  - It creates **draft cards**; nothing is saved until you press **Confirm** (you can Edit or Cancel first).
+  - Confirmed changes are written to the database and the audit log, and every page reflects them immediately.
+- **It says when the data can't answer**, and what data would be needed. Examples: age split, ROI, venue capacity, NPS, college names, ad creative, 2026 actuals.
+
+### 2.8 The end-to-end workflow (as in the demo)
+
+![Copilot workflow: insight, what-if, confirmed drafts, updated projection](docs/gifs/copilot.gif)
+
+1. *"Which campaign is our biggest problem?"* → Paid Social.
+   - Evidence: 34% of spend, 50% show rate, ₹274 per visitor, 12.2% opt-out (Stop rule).
+   - ₹/reg rose from ₹113 (Feb) to ₹199 (Mar).
+2. *"What if we move ₹30k from Paid Social to Referrals and Clubs?"* → C02 ₹93k → ₹63k, C05 +₹15k, C04 +₹15k: **+209 projected attendees (2,247 → 2,456)** at the same total, cost per attendee ₹121.9 → ₹111.5.
+   - It lists the scale penalty, cut factor and show lift as assumptions.
+3. *"Do it and make a task for Arjun to cut paid by Friday."* → four draft cards → **Confirm**.
+   - The Overview projection moves to 2,456.
+   - The task appears in Execute tagged **ai**.
+   - The audit log shows `via copilot`.
+4. *"Will this improve NPS?"* → the data can't answer: there is no NPS or satisfaction data. It names what would be needed (a post-event survey keyed to `person_id`).
+
+---
+
+## 3. How it works
+
+### 3.1 Architecture
+
+```
+Attendee_Dataset.xlsx ──ETL (dedup by stable ID)──► Turso / libSQL (SQLite locally)
+                                                      │
+          ┌───────────────────────────────────────────┤ tables per dataset (orig2025 | plan2026):
+          │                                           │ event, targets, owners, campaigns, daily_marketing,
+          │                                           │ people, interactions, registrations, reg_history,
+          │                                           │ checkins, manual_entries, bets, settings, tasks,
+          │                                           │ audit_log, snapshots, chat_sessions, meta(version)
+          ▼
+  src/lib/metrics.ts ── the ONE metrics layer (in-memory per dataset version)
+          │
+   ┌──────┴────────────────────┬──────────────────────────────┐
+   ▼                           ▼                              ▼
+ Dashboard pages          Decision rules +              Copilot tools (24)
+ (React Server            planning model                src/lib/copilot/tools.ts
+  Components)             (evaluateRules, simulate)            │
+   │                                                          ▼
+   │  writes                                          LLM tool-use loop (agent.ts)
+   ▼                                                          │ drafts only
+ /api/mutate ──► repo.ts: write + audit_log + version bump ◄── /api/chat/confirm (user pressed Confirm)
+```
+
+- **Stack:** Next.js 15 (App Router, server components) · TypeScript · Tailwind 4 · Recharts · `@libsql/client` · Vitest.
+- **Hosting:** Vercel (region `bom1`, Mumbai) with Turso in `aws-ap-south-1`, so the function and the database are co-located.
+
+### 3.2 Request lifecycle
+
+1. **Page request.** The page reads `?ds=` and `?asOf=` from the URL and calls `getData(dataset)`.
+2. **Cache check.** `getData` keeps the dataset in memory, keyed by `meta.version`.
+   - It re-checks the version at most every 3 s.
+   - A write on the same instance invalidates it immediately.
+3. **Cold load.** A cold instance reads one **gzipped JSON snapshot** of the dataset (~213 KB) instead of 14 table queries.
+   - If no snapshot exists for the current version, it reads the tables once and writes the snapshot.
+4. **Compute.** The metrics functions compute everything for that date in memory (about 60–100 ms per page), and the server renders the HTML.
+
+### 3.3 How changes propagate
+
+- **Every write goes through `repo.ts`**, which in one batch:
+  1. applies the change;
+  2. writes an `audit_log` row (actor, entity, before, after, time, via);
+  3. bumps `meta.version`.
+- **The next render or copilot tool call** sees the new version and recomputes from the database, on any serverless instance.
+- **Nothing is stored in the browser** except UI conveniences (e.g. whether the copilot panel is open).
+
+### 3.4 The metrics layer (`src/lib/metrics.ts`)
+
+These functions are used by both the pages and the copilot:
+
+- **Headline and funnel:** `getKpis`, `getFunnel`, `getStatusBreakdown`, `getDailyAttendance`.
+- **Campaigns and trends:** `getCampaignMetrics` (with an optional cohort window), `getSeries` (day/week/month), `getPace` and `getAlerts`.
+- **Diagnosis:** `getBottlenecks`, `getWeeklyDrivers`, `getEngagementCohorts`.
+- **Decisions and planning:** `evaluateRules`, `planProjection` / `simulate`, `scoreBets`.
+
+The rules that define each number are in §4.3 and §5.1.
+
+### 3.5 Decision engine
+
+`evaluateRules` applies the editable rules (stored in `settings`) to each campaign's metrics.
+- A rule matches when all its conditions hold.
+- The most severe matching flag wins: **Stop > Change > Scale > Watch**.
+- Metrics with too little data are skipped instead of guessed:
+  - opt-out rate needs 50+ page visits;
+  - 30-day ₹/reg needs 10+ registrations;
+  - form completion needs 30+ form starters.
+
+### 3.6 Planning model
+
+`simulate()` projects next-edition outcomes from 2025 per-channel actuals and the campaign budgets. The formulas are in §6.2.
+- `planProjection` returns the current plan, the proposed plan and the delta, plus the method and assumptions.
+- The Plan page and the copilot both use it.
+
+### 3.7 Copilot
+
+- **Model:** Qwen3-235B-A22B-Instruct-2507 via the **Hugging Face Inference router**, using OpenAI-compatible tool calling.
+  - Claude is a drop-in alternative (`COPILOT_PROVIDER=anthropic`) with the same tools and prompt.
+- **Loop** (`src/lib/copilot/agent.ts`): the model calls tools, gets JSON results, and answers. Conversation history is stored in `chat_sessions`, so follow-ups keep context.
+- **24 tools.**
+  - **Read the metrics layer:** `get_kpis`, `get_funnel`, `get_campaign_metrics`, `get_time_series`, `compare_campaigns`, `get_status_breakdown`, `get_engagement_cohorts`, `get_daily_attendance`, `get_bottlenecks`, `get_weekly_drivers`, `get_pace_and_alerts`.
+  - **Decisions and planning:** `evaluate_rules`, `simulate_reallocation` (with a budget-neutral `move` input), `get_spend_entries`.
+  - **Reference data:** `get_targets`, `list_campaigns`, `list_bets`, `list_tasks`, `get_audit_log`.
+  - **Reliable calculation:** `calculate`, a safe arithmetic parser, so the model never does mental math.
+  - **Unfamiliar questions:** `run_readonly_query` (SELECT/WITH only, whitelisted tables, must filter by dataset, 200-row cap).
+  - **Execution, drafts only:** `propose_task`, `propose_campaign_update`, `propose_budget_move`.
+- **Grounding guards** (added after evaluation found real failures):
+  - The first step of every turn *requires* a tool call.
+  - A numeric answer with no tool call that turn is rejected and retried.
+  - Tools are switched off near the step cap so the model must answer.
+  - Budget moves are computed by the tool, never the model.
+  - Assumption overrides are accepted only when the user stated a value, and are range-checked.
+  - The simulator returns ready-to-quote `SUMMARY` and `ASSUMPTIONS` lines.
+- **Confirmation flow:** propose tools return draft cards. Only `/api/chat/confirm` writes, and only after the user presses **Confirm**. The confirmation (or cancellation) is fed back to the model on the next turn.
+- **System prompt:**
+  - the data dictionary and cleaning rules;
+  - channel aliases ("Clubs" = C04);
+  - the list of things the data does not contain;
+  - instructions to cite tools, separate Evidence from Judgement, say "the data can't answer this", and treat cohorts as correlation.
+  - A per-turn context line carries the dataset, as-of date and acting owner.
+
+### 3.8 Performance
+
+- **Measured cause of the original slowness:** the function ran in Washington while the database is in Mumbai, so every query cost ~190 ms. Pinning the function to `bom1` brought database round trips to **4–12 ms**.
+- **Compressed snapshots** cut a cold load to one ~213 KB read.
+- **Short-TTL version checks** remove a round trip per request.
+- **The layout reads only date ranges.**
+- **A loading skeleton** makes navigation feel instant.
+- `/api/health` reports the function region and database round-trip time.
+
+---
+
+## 4. Spec
+
+### 4.1 Brief requirements → implementation → verification
+
+| Brief requirement | Where it's implemented | How it's verified |
+|---|---|---|
+| Complete growth funnel | Overview funnel, campaign funnels, `getFunnel` | Golden tests: 3,625 → 3,075 → 2,800 → 2,500 → 1,925 (+125) |
+| Campaign-level KPIs | Campaigns table and drill-down, `getCampaignMetrics` | Per-campaign golden table (§5.3) |
+| Targets vs actuals | KPI strip, goal tiles, Variance table, versioned `targets` | Target switch on 15 Mar tested |
+| Conversion rates | Funnel conversions, show rate, confirm %, form completion | Golden tests (68.75%, 91%) |
+| Budgets | Spend vs budget, campaign budgets, simulator limit | Spend snapshots ₹276,500 / ₹274,000 tested |
+| Projected outcomes | Pace projection (pre-event), next-edition projection | Deck numbers (2,635 / 3,110) tested |
+| Diagnose good/bad campaigns, bottlenecks, drivers | Health flags, Insight lines, Bottleneck finder, weekly drivers | Rule outcomes tested (C02 Stop, C05 Scale) |
+| Prioritise, allocate, scale/change/stop | Simulator, bets scoring, editable rules | Simulator delta and budget-neutral move tested |
+| Manage campaigns, tasks, owners, deadlines | Execute page, campaign drill-down editor | Task persistence test |
+| Changes update analytics | `repo.ts` version bump + `getData` cache | Edit → KPI → copilot → reset tests |
+| Persistent changes | Turso database, not browser storage | Verified across reloads and instances |
+| AI copilot grounded in current data | 24 tools over the metrics layer | Eval 20/21 (§8) |
+| Reliable calculations | `calculate` tool, tool-computed moves | Eval cases; calculator unit test |
+| Insight → task with confirmation | Draft cards + `/api/chat/confirm` | `propose_*` never writes (test); HTTP walkthrough |
+| Honest uncertainty | System prompt, cannot-answer list, cohort caveats | Eval: age, ROI, capacity, NPS cases |
+| Keep the original dataset for testing | `orig2025` dataset + Reset data | Reset test |
+
+### 4.2 API
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/api/mutate` | POST `{dataset, op, args}` | All UI writes. `op` is one of: `createTask`, `updateTask`, `deleteTask`, `createCampaign`, `updateCampaign`, `deleteCampaign`, `addSpend`, `updateSpend`, `deleteSpend`, `addManual`, `deleteManual`, `setRegStatus`, `findRegistrations`, `updateSetting`, `updateBet`, `updateTarget`, `reset`. Each write is audited and bumps the version. |
+| `/api/chat` | POST `{session_id?, message, dataset, asOf}` | One copilot turn. Returns `reply`, `trace` (tool calls), `proposals` (drafts). |
+| `/api/chat/confirm` | POST `{session_id, dataset, proposal, decision}` | The only path by which a copilot proposal is written (`decision: "confirm"`) or dropped (`"cancel"`). |
+| `/api/chat/reset` | POST `{session_id}` | Clears a conversation. |
+| `/api/simulate` | POST `{dataset, changes, assumptions?, scenario}` | Planning model for the simulator. Read-only. |
+| `/api/health` | GET | Function region, database region and round-trip time. |
+
+### 4.3 Metric definitions
+
+| Metric | Definition |
+|---|---|
+| Identified people | External people with `first_seen_at` ≤ end of the as-of date |
+| Registered | External people with a registration `registered_at` ≤ as-of |
+| Status (confirmed / cancelled / waitlisted / interested) | Latest `reg_history` version per registration with `effective_at` ≤ as-of |
+| Unique verified visitors | Distinct external `person_id` with a check-in that is `admitted` **and** `verified`, ≤ as-of |
+| Walk-ins | Verified visitors with no registration |
+| Show rate | Registered people who attended ÷ registered people (walk-ins excluded) |
+| Net spend | Sum of daily marketing spend ≤ as-of, including negative vendor credits |
+| Cost per visitor / per registration | Net spend ÷ unique visitors / ÷ registered |
+| ₹/reg (30-day) | Spend in the last 30 days ÷ registrations in the last 30 days |
+| Opt-out rate | `opted_out` ÷ `page_visit` interactions, by interaction campaign |
+| Form completion | Identified form starters who registered ÷ identified form starters |
+| Attribution | Identified people by first-touch campaign; registrations, visitors and status by the registration's campaign; interactions by their own campaign |
+
+---
+
+## 5. Data handling and verified baseline
+
+### 5.1 Cleaning rules and where they are implemented
 
 | # | Rule | Implementation |
 |---|---|---|
-| 1 | Deduplicate by stable ID (import retries) | `etl.ts` `dedup()` keeps the first row per `activity_id` / `history_id` / `event_id`. The DB primary key `(dataset, id)` enforces it again. Import report: Daily Marketing 483→481, Registration History 5,911→5,907, Check-ins 3,390→3,370. |
-| 2 | External people only | `metrics.ts` `snapshot()` filters on `person_type='external'` for identified, registrations, status and attendance. 40 internal registrants, 10 staff and 10 test people are excluded. |
-| 3 | Verified attendance; unique visitors = distinct `person_id` | Admissions count only if `result='admitted' AND verification='verified'`; then distinct by person. Denied (50) and pending/unverified (30) are excluded. 725 people have more than one admission. |
-| 4 | Status at D = latest history version ≤ end of D | `statusAt()` walks the history sorted by `effective_at`. UI status changes are **appended as new versions** (never overwritten) and win timestamp ties. |
-| 5 | Snapshot = end of day IST; no later outcome leaks | Every query filters on `≤ 'D T23:59:59'`. Timestamps are stored as IST wall-clock text. A test checks that a later spend edit doesn't appear in earlier snapshots. |
-| 6 | Spend = net INR on the posting date, including credits | Spend sums `marketing_spend_inr` including the negative credits, which is why spend as of 11 Apr (₹276,500) is higher than the final ₹274,000. |
-| 7 | Anonymous counts are not people | Impressions, clicks, reach, sessions and form-start *events* live only in the "Anonymous reach" panel and are never added to people. The copilot system prompt repeats this rule. |
-| 8 | Attribution | Identified people use `People.first_campaign_id` (first touch). Registrants, visitors and status use `Registrations.campaign_id`. Opt-outs, page visits and form starts use the interaction's `campaign_id`. Walk-ins are reported as **unattributed** (no campaign doesn't mean zero acquisition cost). |
-| 9 | `L…` people = interested, not registered; names aren't keys | Everything keys on IDs. Names are never used. |
-| 10 | 125 external walk-ins attended without registering | Added to unique visitors as a separate line, never to the show rate. |
-| 11 | Plan dates are plans | Campaign plan dates are shown as plans, and the copilot is told so. |
+| 1 | Deduplicate by stable ID | `etl.ts` `dedup()` keeps the first row per `activity_id` / `history_id` / `event_id`, and DB primary keys enforce it. Import report: Daily Marketing 483 → 481, Registration History 5,911 → 5,907, Check-ins 3,390 → 3,370. |
+| 2 | External people only | `snapshot()` filters `person_type='external'`. Excludes 40 internal, 10 staff and 10 test people. |
+| 3 | Verified attendance, unique by person | `result='admitted' AND verification='verified'`, distinct `person_id`. Excludes 50 denied and 30 pending/unverified; 725 people have multiple admissions. |
+| 4 | Status at D = latest version ≤ end of D | `statusAt()`. UI status changes are appended as new versions and win timestamp ties. |
+| 5 | End-of-day IST snapshots; no leakage | All filters use `≤ 'D T23:59:59'` on IST wall-clock timestamps. Tested. |
+| 6 | Net spend including credits | Negative rows included, hence ₹276,500 on 11 Apr vs ₹274,000 final. |
+| 7 | Anonymous counts are not people | Shown only under "Anonymous reach"; never added to people. Enforced in the copilot prompt. |
+| 8 | Attribution | See §4.3. Walk-ins are unattributed: no campaign doesn't mean zero acquisition cost. |
+| 9 | `L…` IDs = interested, unregistered; names aren't keys | Everything keys on IDs. |
+| 10 | 125 walk-ins attended without registering | Added to visitors, excluded from the show rate. |
+| 11 | Plan dates are plans | Labelled as plans in the UI and the prompt. |
 
-## 4. Verified baseline (reproduced exactly by `tests/golden.test.ts`)
+### 5.2 Final numbers (as of 2025-04-20; all reproduced by `tests/golden.test.ts`)
 
-Final, as of 2025-04-20:
+![People funnel 2025](docs/charts/funnel.svg)
 
 | Metric | Value |
 |---|---|
-| Identified external people | 3,625 (101% of 3,600) |
-| External people with a registration | 2,800 (88% of 3,200) |
+| Identified external people | 3,625 (100.7% of 3,600) |
+| Registered external people | 2,800 (87.5% of 3,200) |
 | Final status | confirmed 2,500 · cancelled 183 · waitlisted 88 · interested 29 |
 | Unique verified visitors | **2,050** (93.2% of 2,200) = 1,925 registered + 125 walk-ins |
-| Show rate (registered → attended) | 68.75%; confirmed → attended 77% |
+| Show rate | 68.75%; confirmed → attended 77% |
 | Net spend | ₹274,000 of ₹300,000; ₹133.66 per visitor |
 | Daily unique visitors | 12 Apr 1,430 · 13 Apr 1,345 · 725 came both days |
-| Identified people who started the registration form | 3,075 → 2,800 completed (91%); 275 didn't finish |
+| Form starters | 3,075 → 2,800 completed (91%); 275 unfinished |
 
-Snapshots (all five tested):
-
-| As of | Identified | Registered | Confirmed | Cancelled | Interested | Waitlisted | Spend ₹ | Visitors | Targets in effect |
+| As of | Identified | Registered | Confirmed | Cancelled | Interested | Waitlisted | Spend ₹ | Visitors | Targets |
 |---|---|---|---|---|---|---|---|---|---|
 | 2025-02-15 | 1,055 | 587 | 426 | 30 | 115 | 16 | 73,475 | 0 | launch |
 | 2025-03-14 | 2,329 | 1,506 | 1,255 | 106 | 97 | 48 | 189,575 | 0 | launch |
@@ -70,7 +394,11 @@ Snapshots (all five tested):
 | 2025-04-11 | 3,500 | 2,800 | 2,500 | 183 | 29 | 88 | 276,500 | 0 | revised |
 | 2025-04-20 | 3,625 | 2,800 | 2,500 | 183 | 29 | 88 | 274,000 | 2,050 | revised |
 
-Per campaign:
+![Registrations vs target path](docs/charts/pace.svg)
+
+### 5.3 Per campaign (final)
+
+![Cost per verified visitor by campaign](docs/charts/cost-per-visitor.svg)
 
 | Campaign | Spend ₹ | Registrants | Visitors | Show rate | ₹/reg | ₹/visitor |
 |---|---|---|---|---|---|---|
@@ -83,24 +411,36 @@ Per campaign:
 | C07 Community Groups | 16,000 | 200 | 165 | 82.5% | 80 | 97 |
 
 Also tested:
-- Monthly ₹/reg: C02 113 → 199 → 150, C05 177 → 46 → 15.
-- C02 opt-outs: 117 of 960 page visits.
-- Engagement cohorts: brochure downloaders 74.7% vs 61.9%; nurture email sent 69.0% vs not sent 68.7%.
+- monthly ₹/reg: C02 113 → 199 → 150, C05 177 → 46 → 15;
+- C02 opt-outs: 117 of 960 page visits;
+- cohorts: brochure downloaders 74.7% vs 61.9%; nurture email sent 69.0% vs not sent 68.7%.
 
-## 5. Target model (2026)
+---
 
-All model inputs are **2025 per-channel actuals from the dataset** (evidence). Every multiplier is an **assumption** and can be edited on *Plan & allocate*.
+## 6. Strategy
+
+### 6.1 Challenge and city
+
+- **Why Challenge A:** attendance is the outcome that pays for everything else (sponsors, footfall, brand). The dataset has verified, person-level attendance, so it can be measured honestly instead of through reach proxies.
+- **Why Chennai:**
+  - 443 colleges and universities in Chennai district (AISHE HEI directory, https://aishe.gov.in).
+  - Large fests already draw big crowds (IIT Madras press releases put Saarang at about 80k footfall).
+  - That density makes **club partnerships and peer referrals**, the best 2025 channels, scalable.
+  - _Exact source links: add here._
+
+### 6.2 Target model (2026)
+
+Inputs are **2025 per-channel actuals** (evidence). Every multiplier is an **assumption** and can be edited on Plan & allocate.
 
 ```
 Scaling a channel up:  reg26 = reg25 + (spend26 − spend25) / (₹/reg25 × scale_penalty)   base 1.5 · stretch 1.25
 Cutting a channel:     reg26 = min(reg25, spend26 / (₹/reg25 × cut_factor))             base 0.85 · stretch 0.75
 Show rate:             show26 = min(92%, show25 + lift)                                 base +4 pts · stretch +8 pts
-Recovered forms:       recover_rate × 275 unfinished forms, at the blended show rate     base 30% · stretch 45%
+Recovered forms:       recover_rate × 275 unfinished forms × blended show rate           base 30% · stretch 45%
 Walk-ins:              150 · 300
 Identified:            registrations ÷ 0.80 · ÷ 0.82
-Reach:                 2025 impressions per ₹ × 2026 spend
-Peak day:              visitors × (1,430 / 2,050)   (2025 share of visitors on the peak day, from data)
-Capacity:              2,200/day: ASSUMPTION (the dataset has no venue capacity)
+Peak day:              visitors × (1,430 / 2,050)   (2025 peak-day share, from data)
+Capacity:              2,200/day: ASSUMPTION (not in the dataset)
 ```
 
 | Stage | 2025 actual | 2026 base | Stretch |
@@ -111,18 +451,16 @@ Capacity:              2,200/day: ASSUMPTION (the dataset has no venue capacity)
 | Cost per attendee | ₹134 | ₹113.9 | ₹96.5 |
 | Peak day vs 2,200 (assumed) | 1,430 | 1,838 | ~2,170 |
 
-These are the app's live numbers (`planProjection`), and a test checks them against the deck.
-
-Worked example (C04 Clubs, base): ₹/reg25 = 31,000 / 450 = 68.9.
+**Worked example (C04 Clubs, base):** ₹/reg25 = 31,000 / 450 = 68.9.
 - reg26 = 450 + (60,000 − 31,000) / (68.9 × 1.5) = **730.6**
-- show = 85.6% + 4 = 89.6%
+- show = 85.6% + 4 pts = 89.6%
 - visitors = **654**
 
-2026 budget: Clubs 60k · Referrals 45k · Ambassadors 50k · Organic 20k · Community 20k · Paid 45k · Creators 20k · Reserve (show-up engine and walk-in activation) 40k = **₹300k**.
+**2026 budget:** Clubs 60k · Referrals 45k · Ambassadors 50k · Organic 20k · Community 20k · Paid 45k · Creators 20k · Reserve (show-up engine and walk-in activation) 40k = **₹300k**.
 
-## 6. Prioritisation framework
+### 6.3 Prioritisation
 
-**Score = extra base attendees × confidence ÷ cost in ₹k.** It's editable in the app and the ranking updates live.
+**Score = extra base attendees × confidence ÷ cost in ₹k.** It's editable in the app.
 
 | # | Bet | +Attendees base (stretch) | ₹ | Confidence | Score |
 |---|---|---|---|---|---|
@@ -133,13 +471,11 @@ Worked example (C04 Clubs, base): ₹/reg25 = 31,000 / 450 = 68.9.
 | 5 | Ambassadors paid per verified attendee + kiosks | +75 (+234) | 23k | 0.5 | 1.6 |
 
 **Rejected:**
-- **Scaling paid or creators:** 50% show rate, rising ₹/reg, and C02's 12.2% opt-out rate.
-- **Generic email blasts:** the nurture cohort shows no lift (69.0% vs 68.7%).
+- **Scaling paid or creators:** 50% show rates, rising ₹/reg, 12.2% opt-out.
+- **Generic email blasts:** no measurable lift (69.0% vs 68.7%).
 - **A headline artist:** cost, and the peak day would exceed the assumed capacity.
 
-## 7. Experiments and thresholds (encoded as editable rules)
-
-The decision engine (`evaluateRules`) applies the deck's thresholds to metrics that exist in the data. The most severe matching rule wins: Stop > Change > Scale > Watch.
+### 6.4 Experiments and thresholds (encoded as editable rules)
 
 | Rule | Condition | Flag |
 |---|---|---|
@@ -150,139 +486,106 @@ The decision engine (`evaluateRules`) applies the deck's thresholds to metrics t
 | Weak show-up | show rate < 60% | Change |
 | Form completion | C06/C07 completion < 85% | Change |
 | Clubs scale | C04 confirm ≥ 85% and ₹/reg ≤ ₹110 | Scale |
-| Cheap regs | C05/C06/C07 ₹/reg ≤ ₹60 | Scale |
+| Cheap registrations | C05/C06/C07 ₹/reg ≤ ₹60 | Scale |
 | Efficient attendance | ₹/visitor ≤ ₹100 | Scale |
 
-**Result on 2025 data:**
-- **Stop:** C02 (opt-out 12.2%).
-- **Change:** C03 (show rate 50%).
-- **Scale:** C04, C05, C06, C07.
-- **Watch:** C01.
+- **Result on 2025 data:** Stop C02 · Change C03 · Scale C04, C05, C06, C07 · Watch C01.
+- **Off-pace alert:** a KPI more than 15% behind its target path for 3 days running. For example, registrations are at 59% of the path on 15 Feb 2025.
+- **Not faked:** the deck's leading indicators that the data doesn't contain (invites per registrant, holdout lift, check-ins per ambassador) are listed as limitations.
 
-The deck's leading indicators that the dataset doesn't contain (invites per registrant, holdout lift, check-ins per ambassador) aren't faked. They're listed as limitations, and the copilot says it can't answer questions about them.
+---
 
-**Off-pace alert:** a KPI more than 15% behind its target curve for 3 days in a row. For example, as of 15 Feb 2025 registrations are at 59% of the curve.
+## 7. Setup and deployment
 
-## 8. Product architecture
-
-```
-xlsx ──ETL (dedup)──► libSQL / SQLite (Turso in prod)
-                         │   tables: event, targets, campaigns, daily_marketing, people, interactions,
-                         │   registrations, reg_history, checkins, manual_entries, bets, tasks,
-                         │   settings (assumptions/rules), audit_log, chat_sessions, meta(version)
-                         ▼
-               src/lib/metrics.ts ── one metrics layer (cached per dataset version)
-              ┌──────────┴───────────┐
-   Dashboard pages (RSC)      Copilot tools (src/lib/copilot/tools.ts)
-              │                      │
-   /api/mutate (repo.ts: write + audit + version bump)  ◄── /api/chat/confirm (only after user confirms)
-```
-
-- **Stack:** Next.js 15 (App Router, server components) · TypeScript · Tailwind 4 · Recharts · `@libsql/client` · Anthropic TypeScript SDK · Vitest.
-- **Two datasets, switchable at the top of the page:**
-  - **CampusFest 2025 (original):** loaded from the xlsx. Editable, audited, and *Reset to original* reloads the source.
-  - **CampusFest 2026 plan:** seeded from the deck (budgets, 8 campaigns including the reserve line, 5 bets, 13 tasks). The first three weeks of actuals are **simulated** and labelled as such.
-- **As-of date selector** on every page; it drives KPIs, status mix, target version, projections and the copilot.
-- **Acting as** selector (cookie) to pick the owner (T03–T06). It's recorded in the audit log.
-- **Recompute after changes:** every write bumps `meta.version`. The metrics cache is keyed by version, so the next page render or copilot tool call recomputes from the DB. There's no redeploy and no stale cache, even across serverless instances.
-
-### 8.5 Copilot
-
-- **Model:** **Qwen3-235B-A22B-Instruct-2507** through the **Hugging Face Inference router** (OpenAI-compatible tool calling, `HF_TOKEN`). Claude (`claude-opus-5-5`) is a drop-in alternative (`COPILOT_PROVIDER=anthropic`). Both use the same tools, prompt and confirmation flow.
-- **Loop:** a manual tool-use loop in `src/lib/copilot/agent.ts`. Conversation history is stored in the DB so follow-up questions keep context.
-- **Grounding guards for the open model:**
-  - The first step of every turn *requires* a tool call.
-  - An answer containing numbers with no tool call that turn is rejected and retried.
-  - Tools are switched off near the step cap (9) so the model must answer.
-  - Budget moves are computed by the tools (`simulate_reallocation` with `move`, and `propose_budget_move`), never by the model.
-- **24 tools**, all backed by the metrics layer:
-  - KPIs, funnel, campaign metrics, time series, comparisons, status mix, engagement cohorts, daily attendance, bottlenecks, weekly drivers, pace and alerts, spend ledger (including credits), rules, simulation, targets, campaigns, bets, tasks and the audit log.
-  - `calculate` (a safe arithmetic parser) so the model never does arithmetic itself.
-  - `run_readonly_query` for unfamiliar questions: SELECT/WITH only, whitelisted tables, must filter by dataset, 200-row limit.
-  - `propose_task` / `propose_campaign_update` / `propose_budget_move` return **drafts only**. The UI shows a Confirm / Edit / Cancel card, and only `/api/chat/confirm` writes, with `via=copilot` in the audit log. The confirmation is fed back to the model on the next turn.
-- **System prompt:** the data dictionary and cleaning rules, a list of fields the data lacks (capacity, demographics, colleges, price, revenue/ROI, sponsors, ad creative, NPS, 2026 actuals), instructions to cite tools and label **Evidence** vs **Judgement/Assumption**, to say "the data can't answer this" when appropriate, and to treat cohort differences as correlation, not causation.
-- **Per-turn context line:** dataset, as-of date, acting-as and today's date. This keeps the system prompt stable so it can be cached.
-- The panel shows a **"Data used"** trace (every tool call with its inputs and output) under each answer.
-
-### 8.6 Demo workflow: insight → recommendation → confirmed task → analytics update
-
-1. *"Which campaign is our biggest problem?"* The copilot answers Paid Social: 34% of spend, 50% show rate, ₹274 per visitor, ₹/reg rising from ₹113 (Feb) to ₹199 (Mar), and 12.2% opt-out, which triggers the Stop rule. It cites the tools it used.
-2. *"What if we move ₹30k from Paid Social to Referrals and Clubs?"* It runs `simulate_reallocation` (C02 93k → 63k, C05 +15k, C04 +15k).
-   - On the 2025 baseline the model gives **+209 attendees at the same total budget, −₹10.4 per attendee**.
-   - It states the assumptions: scale penalty, cut factor, show lift.
-3. *"Do it and make a task for Arjun to cut paid by Friday."* It drafts 3 campaign-budget cards and 1 task card. The user clicks **Confirm**; the DB updates and the audit log records `via copilot`.
-   - The Overview "projection from current budgets" card and *Plan & allocate* change immediately.
-   - The task appears in *Execution* with `source = ai`.
-4. *"Will this improve NPS?"* The dataset has no NPS or satisfaction data, so it can't say. It would need a post-event survey linked to `person_id`.
-
-## 9. Setup
+### 7.1 Run locally
 
 ```bash
-cd growth-center
+git clone https://github.com/ActiveMasquerade/campusfest-growth-center && cd campusfest-growth-center
 npm install
 cp .env.example .env.local     # set HF_TOKEN (or COPILOT_API_KEY for Claude)
-npm run seed                   # loads data/Attendee_Dataset.xlsx + seeds the 2026 plan into data/growth.db
-npm run dev                    # http://localhost:3000  (or: npm run build && npm start)
+npm run seed                   # loads data/Attendee_Dataset.xlsx + the 2026 plan into data/growth.db
+npm run dev                    # http://localhost:3000
 ```
 
-The app also seeds itself automatically on first request if the DB is empty.
+The app also seeds itself on the first request if the database is empty.
 
 | Env var | Purpose |
 |---|---|
-| `HF_TOKEN` (or `HF_KEY`) | Hugging Face token. When set, the copilot uses the HF router (default provider). `HF_MODEL` overrides the model; `openai/gpt-oss-120b` and `meta-llama/Llama-3.3-70B-Instruct` also do tool calling. |
-| `COPILOT_API_KEY` (or `ANTHROPIC_API_KEY`) | Claude API key, used with `COPILOT_PROVIDER=anthropic` or when no HF token is set. `COPILOT_API_KEY` is checked first, because an *empty* `ANTHROPIC_API_KEY` exported in your shell would otherwise override `.env.local`. |
-| `ANTHROPIC_BASE_URL` | Optional: route through an Anthropic-compatible gateway (then set `COPILOT_MODEL` to that gateway's model ID). |
-| `COPILOT_MODEL`, `COPILOT_EFFORT` | Defaults: `claude-opus-5-5`, `medium`. |
-| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | Default: a local file `data/growth.db`. In production use Turso: `libsql://…` plus a token. |
+| `HF_TOKEN` (or `HF_KEY`) | Hugging Face token for the copilot (default provider). `HF_MODEL` overrides the model; `openai/gpt-oss-120b` and `meta-llama/Llama-3.3-70B-Instruct` also support tool calling. |
+| `COPILOT_PROVIDER`, `COPILOT_API_KEY`, `COPILOT_MODEL` | Use Claude instead (`COPILOT_PROVIDER=anthropic`). |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` (or `DATABASE_URL`, `DATABASE_AUTH_TOKEN`) | Hosted database. If unset, a local `data/growth.db` file is used. On Vercel a database URL is required. |
 
-**Deploy (Vercel + Turso, free tiers):**
-1. `turso db create growth-center`, then `turso db tokens create growth-center`.
-2. Import the repo in Vercel with root directory `growth-center`.
-3. Set `DATABASE_URL`, `DATABASE_AUTH_TOKEN` and `HF_TOKEN`.
-4. Deploy.
+### 7.2 Deploy (Vercel + Turso)
 
-The first request seeds the database (`next.config.ts` bundles the xlsx). A SQLite *file* is not persistent on Vercel, so Turso is required there.
+1. Import the GitHub repo into Vercel.
+2. Add the **Turso** integration from the Vercel Marketplace. It creates `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; the app reads them directly.
+3. Add `HF_TOKEN` (Production, Sensitive).
+4. Deploy. `vercel.json` pins functions to `bom1`; keep the function region next to your Turso region.
+5. Open the site. The first request seeds the database from the bundled xlsx.
+6. Check `/api/health`: `db_roundtrip_ms` should be in single or low double digits.
 
-**Reset data:** use the *Reset to original* button (per dataset; optionally keeps tasks), or `npm run seed`.
+**Reset data:** the "Reset data" button (per dataset), or `npm run seed` locally.
 
-## 10. Testing
+---
 
-- `npm test` runs **20 Vitest tests**:
-  - every §4 golden number and all 5 snapshot rows;
-  - target version switching (1 Mar → launch plan, 20 Mar → revised plan);
-  - live edits (spend, status) flowing to KPIs, the campaign table and copilot tools, then reset restoring them;
+## 8. Testing and evaluation
+
+- **`npm test` runs 20 Vitest tests:**
+  - every golden number and all five snapshot rows;
+  - target version switching;
+  - live edits flowing to KPIs, the campaign table and copilot tools, then reset restoring them;
   - status changes not altering earlier snapshots;
-  - tasks persisting;
+  - task persistence;
   - confirmed budget changes moving the projection;
   - the calculator and the SQL guard;
   - `propose_*` never writing.
-- `npm run eval` sends the §9 chatbot questions to the live model: single questions, a "biggest problem → why → what to do → simulate → do it" chain, cannot-answer cases, and a live spend edit. It regex-checks each reply for the expected facts and writes `eval-results.md` and `eval-transcript.md`.
-  > **Latest run (Qwen3-235B via the HF router): 20 / 21 passed.**
-  > - The miss: "Was spend over budget on 20 March?" was answered correctly (₹2,12,000 vs the ₹3,00,000 approved budget, so not over), but that run didn't name the "revised plan" version. It did on an earlier run, so this is LLM variance.
-  > - Earlier runs found real bugs, now fixed: a made-up number with no tool call, comparing spend to campaign allocations instead of the approved budget, the model mis-computing a ₹30k move, mapping "Clubs" to the wrong campaign, and explaining the 11-April spend drop from the audit log instead of vendor credits.
-  > - Also verified over HTTP: the copilot drafts the move and the task, the user confirms, the DB updates, the Overview projection moves 2,635 → 2,718, and the follow-up answer acknowledges the confirmed change.
-- **Manual checks done:**
-  - Headless-browser screenshots of every page, with no console errors.
-  - API smoke tests: as of 11 Apr shows ₹2,76,500 and 0 visitors; as of 20 Apr shows ₹2,74,000 and 2,050; adding a ₹10k C05 spend entry shows ₹2,84,000 everywhere.
+- **`npm run eval` sends 21 chatbot questions to the live model:**
+  - single questions;
+  - the "biggest problem → why → what to do → simulate → do it" chain;
+  - cannot-answer cases;
+  - a live spend edit.
+  - It checks each reply for the expected facts and writes `eval-results.md` and `eval-transcript.md`.
+- **Latest eval run (Qwen3-235B): 20/21.**
+  - The one miss answered correctly but didn't name the target version that run (LLM variance).
+  - Earlier runs exposed real bugs, all fixed:
+    - a number given without a tool call;
+    - spend compared against campaign allocations instead of the approved budget;
+    - a mis-computed ₹30k move;
+    - "Clubs" mapped to the wrong campaign;
+    - the 11 April spend drop explained from the audit log instead of vendor credits;
+    - invented assumption overrides.
+- **Documentation visuals are generated, not drawn:**
+  - `npm run charts` regenerates the SVG charts in `docs/charts/` from the metrics layer;
+  - the screenshots and GIFs in `docs/` were captured from the running app with a headless browser.
+- **Manual checks:**
+  - headless-browser screenshots of every page with no console errors;
+  - an HTTP walkthrough of draft → confirm → database → Overview projection (2,635 → 2,718 on the 2026 plan);
+  - production latency measured before and after the region fix.
 
-## 11. Tools, plans and AI assistance
+---
 
-- **Free tiers:** Next.js, Vercel (Hobby), Turso, Recharts, SheetJS (`xlsx`), Vitest.
-- **Model:** Hugging Face Inference Providers (HF token; free monthly credits, then pay-as-you-go) running Qwen3-235B-A22B-Instruct-2507. Claude API supported as an alternative.
-- **AI assistance:** the app and this README were written with Claude Code (Anthropic), working from the brief and the hand-verified golden numbers.
-  - Every metric was checked against those numbers through the automated tests.
-  - Strategy numbers were checked by re-deriving them in the planning model.
-- **Reused:** the `create-next-app` scaffold and a validated colour-blind-safe chart palette.
-- **Written for this project:** ETL, metrics, rules, planning model, copilot tools and prompt.
+## 9. Tools, plans and AI assistance
 
-## 12. Known limitations
+- **Free tiers:** Next.js, Vercel (Hobby), Turso, Recharts, SheetJS (`xlsx`), Vitest, Geist font.
+- **Model:** Hugging Face Inference Providers (HF token, pay-as-you-go after free credits) running Qwen3-235B-A22B-Instruct-2507. The Claude API is supported as an alternative.
+- **AI assistance:** the app and this README were built with Claude Code (Anthropic), working from the brief and the hand-verified golden numbers.
+  - Every metric is checked against those numbers by automated tests.
+  - Strategy numbers were re-derived in the planning model.
+- **Design reference:** layout patterns (KPI strip, hatched funnel, goal tiles, campaign rows with sparklines and insight lines) were inspired by public Dribbble marketing-dashboard shots (Outcrowd's "Signalry", "Zolatto"). No assets were copied.
+- **Reused:** the `create-next-app` scaffold.
+- **Written for this project:** ETL, metrics, rules, planning model, copilot tools and prompt, and the UI.
 
-- **Synthetic data.** The 2026 "actuals" are simulated demo entries. The 2026 event dates (11–12 Apr 2026) are assumed.
+---
+
+## 10. Known limitations
+
+- **Synthetic data.** The 2026 actuals are simulated demo entries, and the 2026 event dates (11–12 Apr 2026) are assumed.
 - **Capacity (2,200/day) is an assumption.** The dataset has no venue capacity.
-- **Attribution:** single-touch by design (first touch for identified people, recorded source for registrations). Walk-ins are unattributed. No multi-touch model.
-- **Correlational cohorts:** engagement vs show rate is not causal, and opt-out and question cohorts are small.
-- **Some deck indicators aren't in the data:** referral invites, holdout lift, check-ins per ambassador. Those thresholds can only run once that data is collected.
-- **2025 campaign budgets** are seeded equal to actual net spend (the source has no per-campaign budgets), so the 2025 "next-edition projection" is a what-if, not a forecast.
-- **Pre-event visitor projection** uses an assumed show rate (70%) and walk-ins (100), shown on the KPI card.
-- **LLM variance:** the default model is an open model (Qwen3 via HF). Numbers come from tools and the guards above catch untooled numbers, but it can still pick the wrong tool or date, or leave out a caveat. The "Data used" trace makes that visible. The copilot needs a model token.
-- **Auth:** none. "Acting as" is a selector, not authentication.
+- **Attribution is single-touch** by design. Walk-ins are unattributed; there's no multi-touch model.
+- **Cohorts are correlational.** Engagement vs show rate is not causal, and the opt-out and question cohorts are small.
+- **Some deck indicators aren't in the data** (referral invites, holdout lift, check-ins per ambassador). Those thresholds can only run once that data is collected.
+- **2025 campaign budgets** are seeded equal to actual net spend (the source has none), so the 2025 next-edition projection is a what-if, not a forecast.
+- **Pre-event visitor projections** use an assumed show rate (70%) and walk-ins (100), and say so.
+- **LLM variance.** Numbers come from tools and the guards catch untooled numbers, but an open model can still pick the wrong tool or date, or omit a caveat. The "Data used" trace makes this visible.
+- **Cross-instance freshness.** A change made on one serverless instance appears on another within 3 seconds (version-check window); on the same instance it is immediate.
+- **No authentication.** "Acting as" is a selector, not a login. Anyone with the URL can edit data (by design, for grading) and use the copilot, which spends the model token.

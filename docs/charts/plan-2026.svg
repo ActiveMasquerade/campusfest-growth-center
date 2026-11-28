@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="380" viewBox="0 0 860 380" font-family="Geist, Inter, -apple-system, Segoe UI, sans-serif">
+<rect width="860" height="380" rx="16" fill="#ffffff"/>
+<text x="28" y="40" font-size="17" font-weight="600" fill="#101114">Verified unique attendees: 2025 vs 2026 plan (same ₹3.0L budget)</text>
+<text x="28" y="62" font-size="12.5" fill="#6b707a">Planning model from 2025 per-channel actuals; multipliers are labelled assumptions.</text>
+<rect x="140" y="167.57556270096464" width="150" height="138.42443729903536" rx="10" fill="#c4c8cf"/>
+<text x="215" y="155.57556270096464" font-size="22" font-weight="300" fill="#101114" text-anchor="middle">2,050</text>
+<text x="215" y="328" font-size="13" font-weight="600" fill="#33363d" text-anchor="middle">2025 actual</text>
+<text x="215" y="346" font-size="12" fill="#6b707a" text-anchor="middle">₹133.7 per attendee</text>
+<rect x="360" y="128.07395498392285" width="150" height="177.92604501607715" rx="10" fill="#ff4a1c"/>
+<text x="435" y="116.07395498392285" font-size="22" font-weight="300" fill="#101114" text-anchor="middle">2,635</text>
+<text x="435" y="328" font-size="13" font-weight="600" fill="#33363d" text-anchor="middle">2026 base</text>
+<text x="435" y="346" font-size="12" fill="#6b707a" text-anchor="middle">₹113.9 per attendee</text>
+<rect x="580" y="96" width="150" height="210" rx="10" fill="#101114"/>
+<text x="655" y="84" font-size="22" font-weight="300" fill="#101114" text-anchor="middle">3,110</text>
+<text x="655" y="328" font-size="13" font-weight="600" fill="#33363d" text-anchor="middle">2026 stretch</text>
+<text x="655" y="346" font-size="12" fill="#6b707a" text-anchor="middle">₹96.5 per attendee</text>
+</svg>
