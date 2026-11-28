@@ -37,8 +37,8 @@ export function TaskManager({ tasks, owners, campaigns, bets, asOf }: { asOf: st
       </form>
       {error && <p className="mb-2 text-sm text-red-700">{error}</p>}
       <div className="tbl-scroll">
-        <table className="tbl tbl-fixed min-w-[1080px]">
-          <colgroup><col style={{ width: 48 }} /><col /><col style={{ width: 150 }} /><col style={{ width: 140 }} /><col style={{ width: 130 }} /><col style={{ width: 110 }} /><col style={{ width: 120 }} /><col style={{ width: 80 }} /><col style={{ width: 84 }} /></colgroup>
+        <table className="tbl tbl-fixed tbl-edit min-w-[1040px]">
+          <colgroup><col style={{ width: 40 }} /><col /><col style={{ width: 136 }} /><col style={{ width: 142 }} /><col style={{ width: 126 }} /><col style={{ width: 108 }} /><col style={{ width: 96 }} /><col style={{ width: 74 }} /><col style={{ width: 76 }} /></colgroup>
           <thead><tr><th className="num">#</th><th>Task</th><th>Owner</th><th>Due</th><th>Status</th><th>Priority</th><th>Campaign</th><th>Source</th><th className="actions" /></tr></thead>
           <tbody>{shown.map((t) => {
             const overdue = t.due_date && t.status !== "done" && t.due_date < today;

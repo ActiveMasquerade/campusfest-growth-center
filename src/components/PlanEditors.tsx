@@ -13,7 +13,7 @@ export function BetsEditor({ bets }: { bets: Bet[] }) {
   async function save(b: Bet) { await run("updateBet", { bet_id: b.bet_id, patch: { delta_base: b.delta_base, delta_stretch: b.delta_stretch, cost: b.cost, confidence: b.confidence } }); }
   return (
     <div className="tbl-scroll">
-      <table className="tbl tbl-fixed min-w-[980px]">
+      <table className="tbl tbl-fixed tbl-edit min-w-[980px]">
         <colgroup><col style={{ width: 44 }} /><col /><col style={{ width: 100 }} /><col style={{ width: 110 }} /><col style={{ width: 110 }} /><col style={{ width: 120 }} /><col style={{ width: 70 }} /><col style={{ width: 100 }} /><col style={{ width: 70 }} /><col style={{ width: 76 }} /></colgroup>
         <thead><tr><th className="num">#</th><th>Bet</th><th>Campaigns</th><th className="num">+Attendees base</th><th className="num">+Stretch</th><th className="num">Cost ₹</th><th>Weeks</th><th className="num">Confidence</th><th className="num">Score</th><th className="actions" /></tr></thead>
         <tbody>{ranked.map((b, i) => (
@@ -43,7 +43,7 @@ export function RulesEditor({ rules }: { rules: Rule[] }) {
   return (
     <div>
       <div className="tbl-scroll">
-        <table className="tbl tbl-fixed min-w-[980px]">
+        <table className="tbl tbl-fixed tbl-edit min-w-[980px]">
           <colgroup><col style={{ width: 124 }} /><col /><col style={{ width: 120 }} /><col style={{ width: 290 }} /><col style={{ width: 260 }} /></colgroup>
           <thead><tr><th>Flag</th><th>Rule</th><th>Applies to</th><th>Condition(s): edit thresholds</th><th>Action</th></tr></thead>
           <tbody>{rs.map((r, ri) => (
@@ -74,7 +74,7 @@ export function TargetsEditor({ targets }: { targets: Target[] }) {
   const set = (v: string, k: keyof Target, val: number) => setTs(ts.map((t) => (t.version === v ? { ...t, [k]: val } : t)));
   return (
     <div className="tbl-scroll">
-      <table className="tbl tbl-fixed min-w-[900px]">
+      <table className="tbl tbl-fixed tbl-edit min-w-[900px]">
         <colgroup><col /><col style={{ width: 170 }} /><col style={{ width: 130 }} /><col style={{ width: 130 }} /><col style={{ width: 130 }} /><col style={{ width: 140 }} /><col style={{ width: 76 }} /></colgroup>
         <thead><tr><th>Version</th><th>Effective at</th><th className="num">Identified</th><th className="num">Registrations</th><th className="num">Unique visitors</th><th className="num">Budget ₹</th><th className="actions" /></tr></thead>
         <tbody>{ts.map((t) => (

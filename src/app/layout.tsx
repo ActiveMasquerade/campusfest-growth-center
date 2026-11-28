@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Suspense>
           <Shell range={range} defaultAsOf={def} />
         </Suspense>
-        <main className="mx-auto max-w-[1400px] px-4 py-6">{children}</main>
+        <main className="app-main">{children}</main>
         <Suspense>
           <Copilot defaultAsOf={def} />
         </Suspense>

@@ -6,7 +6,11 @@ import { callMutate } from "./client-api";
 import { CustomSelect } from "./CustomSelect";
 
 const NAV = [
-  ["/", "Overview"], ["/campaigns", "Campaigns"], ["/diagnose", "Diagnose"], ["/plan", "Plan"], ["/execution", "Execute"],
+  ["/", "Overview", "M3 12h4l3-8 4 16 3-8h4"],
+  ["/campaigns", "Campaigns", "M4 19V9m6 10V5m6 14v-7m4 7H2"],
+  ["/diagnose", "Diagnose", "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.6-1.9L20 20"],
+  ["/plan", "Plan & allocate", "M4 6h16M4 12h10M4 18h6m8-3v6m-3-3h6"],
+  ["/execution", "Execute", "M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"],
 ] as const;
 const ACTORS = ["T03 Meera Iyer", "T04 Arjun Verma", "T05 Nisha Rao", "T06 Dev Malhotra"];
 
@@ -43,31 +47,40 @@ export function Shell({ range, defaultAsOf }: { range: Record<string, { min: str
   }
 
   return (
-    <header className="app-header">
-      <div className="app-header-inner">
-        <Link href={`/${qs({})}`} className="brand-lockup">
-          <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-          <span>RISA <small>/ Growth Center</small></span>
-        </Link>
-        <nav className="segmented-control" aria-label="Sections">
-          {NAV.map(([href, label]) => {
+    <aside className="app-sidebar">
+      <Link href={`/${qs({})}`} className="brand-lockup">
+        <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span>RISA Growth<small>CampusFest · Chennai</small></span>
+      </Link>
+      <div>
+        <p className="side-label">Workspace</p>
+        <nav className="side-nav" aria-label="Sections">
+          {NAV.map(([href, label, icon]) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
-            return <Link key={href} href={`${href}${qs({})}`} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}>{label}</Link>;
+            return (
+              <Link key={href} href={`${href}${qs({})}`} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{label}
+              </Link>
+            );
           })}
         </nav>
-        <div className="app-controls">
-          <label className="field">Data
-            <CustomSelect ariaLabel="Data set" className="shell-select-data" value={ds} onChange={(value) => go({ ds: value, asOf: null })} options={[{ value: "orig2025", label: "2025 source data" }, { value: "plan2026", label: "2026 plan · simulated demo" }]} />
+      </div>
+      <div>
+        <p className="side-label">Context</p>
+        <div className="side-controls">
+          <label className="field">Dataset
+            <CustomSelect ariaLabel="Data set" value={ds} onChange={(value) => go({ ds: value, asOf: null })} options={[{ value: "orig2025", label: "2025 source data" }, { value: "plan2026", label: "2026 plan · simulated demo" }]} />
           </label>
-          <label className="field">As of
+          <label className="field">As of (end of day IST)
             <input type="date" className="inp" value={asOf} min={range[ds].min} max={range[ds].max} onChange={(e) => e.target.value && go({ asOf: e.target.value })} />
           </label>
           <label className="field">Acting as
-            <CustomSelect ariaLabel="Acting as" className="shell-select-actor" value={actor} onChange={(value) => { setActor(value); document.cookie = `actor=${encodeURIComponent(value)}; path=/; max-age=31536000`; router.refresh(); }} options={ACTORS.map((a) => ({ value: a, label: a }))} />
+            <CustomSelect ariaLabel="Acting as" value={actor} onChange={(value) => { setActor(value); document.cookie = `actor=${encodeURIComponent(value)}; path=/; max-age=31536000`; router.refresh(); }} options={ACTORS.map((a) => ({ value: a, label: a }))} />
           </label>
-          <button onClick={reset} disabled={resetting} className="btn-secondary">{resetting ? "Resetting…" : "Reset data"}</button>
+          <button onClick={reset} disabled={resetting} className="btn-secondary">{resetting ? "Resetting…" : "Reset to original data"}</button>
         </div>
       </div>
-    </header>
+      <p className="side-foot">Every number comes from one metrics layer shared by the dashboard and the copilot.</p>
+    </aside>
   );
 }

@@ -62,7 +62,7 @@ export function Simulator({ dataset, campaigns, assumptions, initial }: { datase
       <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]">
         <div>
           <div className="tbl-scroll">
-            <table className="tbl tbl-fixed min-w-[720px]">
+            <table className="tbl tbl-fixed tbl-edit min-w-[720px]">
               <colgroup><col /><col style={{ width: 130 }} /><col style={{ width: 96 }} /><col style={{ width: 96 }} /><col style={{ width: 80 }} /><col style={{ width: 96 }} /></colgroup>
               <thead><tr><th>Campaign</th><th className="num">Budget ₹</th><th className="num">2025 regs</th><th className="num">Proj. regs</th><th className="num">Show</th><th className="num">Visitors</th></tr></thead>
               <tbody>

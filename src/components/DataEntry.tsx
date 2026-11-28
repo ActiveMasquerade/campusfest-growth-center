@@ -77,7 +77,7 @@ export function DataEntry({ dataset, campaigns, spend, manual, spendc }: { datas
           <CustomSelect ariaLabel="Filter spend ledger by campaign" className="w-64" value={spendc} onChange={filterSpend} options={[{ value: "", label: "Latest 40 rows (all campaigns)" }, ...campOpts]} />
         </div>
         <div className="tbl-scroll-y" style={{ maxHeight: 320 }}>
-          <table className="tbl tbl-fixed min-w-[760px]">
+          <table className="tbl tbl-fixed tbl-edit min-w-[760px]">
             <colgroup><col style={{ width: 120 }} /><col style={{ width: 100 }} /><col /><col style={{ width: 110 }} /><col style={{ width: 90 }} /><col style={{ width: 140 }} /><col style={{ width: 148 }} /></colgroup>
             <thead><tr><th>Date</th><th>Campaign</th><th>Activity ID</th><th className="num">Impr.</th><th className="num">Clicks</th><th className="num">Net spend ₹</th><th className="actions" /></tr></thead>
             <tbody>{spend.map((r) => {
@@ -107,7 +107,7 @@ export function DataEntry({ dataset, campaigns, spend, manual, spendc }: { datas
           </form>
           {regs.length > 0 && (
             <div className="tbl-scroll mt-3">
-              <table className="tbl tbl-fixed min-w-[1000px]">
+              <table className="tbl tbl-fixed tbl-edit min-w-[1000px]">
                 <colgroup><col style={{ width: 110 }} /><col style={{ width: 90 }} /><col style={{ width: 90 }} /><col style={{ width: 90 }} /><col /><col style={{ width: 110 }} /><col style={{ width: 140 }} /><col style={{ width: 140 }} /><col style={{ width: 84 }} /></colgroup>
                 <thead><tr><th>Registration</th><th>Person</th><th>Type</th><th>Campaign</th><th>Registered</th><th>Latest</th><th>New status</th><th>Effective</th><th className="actions" /></tr></thead>
                 <tbody>{regs.map((r) => {

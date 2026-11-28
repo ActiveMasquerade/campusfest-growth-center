@@ -24,8 +24,8 @@ export function CampaignManager({ campaigns, owners, canDelete }: { campaigns: C
     <section className="card">
       <div className="section-head"><div><h2 className="h2">Campaigns</h2><p className="muted">Edit a row, then Save it. Budget and status changes feed the plan projection and health flags immediately.</p></div></div>
       <div className="tbl-scroll">
-        <table className="tbl tbl-fixed min-w-[1080px]">
-          <colgroup><col style={{ width: 56 }} /><col /><col style={{ width: 140 }} /><col style={{ width: 150 }} /><col style={{ width: 120 }} /><col style={{ width: 120 }} /><col style={{ width: 140 }} /><col style={{ width: 140 }} /><col style={{ width: canDelete ? 148 : 76 }} /></colgroup>
+        <table className="tbl tbl-fixed tbl-edit min-w-[1040px]">
+          <colgroup><col style={{ width: 48 }} /><col /><col style={{ width: 112 }} /><col style={{ width: 136 }} /><col style={{ width: 100 }} /><col style={{ width: 108 }} /><col style={{ width: 140 }} /><col style={{ width: 140 }} /><col style={{ width: canDelete ? 136 : 72 }} /></colgroup>
           <thead><tr><th>ID</th><th>Name</th><th>Channel</th><th>Owner</th><th className="num">Budget ₹</th><th>Status</th><th>Start</th><th>End</th><th className="actions" /></tr></thead>
           <tbody>{rows.map((r) => {
             const d = dirty(r).length > 0;
