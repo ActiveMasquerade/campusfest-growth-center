@@ -62,6 +62,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, dataset TEXT, actor TEXT, entity TEXT, entity_id TEXT, action TEXT, before TEXT, after TEXT, at TEXT, via TEXT)`,
   // gzipped JSON snapshot of a dataset's rows at a version: one small read instead of 14 large ones on cold start
   `CREATE TABLE IF NOT EXISTS snapshots (dataset TEXT, version INTEGER, payload BLOB, created_at TEXT, PRIMARY KEY (dataset, version))`,
+  // cross-instance lock so only one serverless instance seeds an empty database
+  `CREATE TABLE IF NOT EXISTS seed_lock (dataset TEXT PRIMARY KEY, taken_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS chat_sessions (id TEXT PRIMARY KEY, messages TEXT NOT NULL, pending_events TEXT, created_at TEXT, updated_at TEXT)`,
   `CREATE INDEX IF NOT EXISTS ix_tasks_ds ON tasks(dataset)`,
   `CREATE INDEX IF NOT EXISTS ix_audit_ds ON audit_log(dataset, id)`,

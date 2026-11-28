@@ -45,7 +45,7 @@ export async function loadOriginal2025({ resetTasks = false, actor = "system" } 
 
   const stmts: InStatement[] = [
     {
-      sql: `INSERT INTO event (dataset,name,history_start,history_end,starts_at,ends_at,timezone,currency,notes) VALUES (?,?,?,?,?,?,?,?,?)`,
+      sql: `INSERT OR REPLACE INTO event (dataset,name,history_start,history_end,starts_at,ends_at,timezone,currency,notes) VALUES (?,?,?,?,?,?,?,?,?)`,
       args: [ds, src.event.name, src.event.history_start, src.event.history_end, src.event.starts_at, src.event.ends_at, src.event.timezone, src.event.currency, "Fictional, synthetic source data"],
     },
     ...inserts("targets", ["dataset", "version", "effective_at", "identified_goal", "registration_goal", "visitor_goal", "budget"],
@@ -163,7 +163,7 @@ export async function seedPlan2026({ resetTasks = true, actor = "system" } = {})
   const sim = simulatedActuals();
   const stmts: InStatement[] = [
     {
-      sql: `INSERT INTO event (dataset,name,history_start,history_end,starts_at,ends_at,timezone,currency,notes) VALUES (?,?,?,?,?,?,?,?,?)`,
+      sql: `INSERT OR REPLACE INTO event (dataset,name,history_start,history_end,starts_at,ends_at,timezone,currency,notes) VALUES (?,?,?,?,?,?,?,?,?)`,
       args: [ds, P.event.name, P.event.history_start, P.event.history_end, P.event.starts_at, P.event.ends_at, "Asia/Kolkata", "INR", "Plan dataset. Event dates 11–12 Apr 2026 are an assumption. Weeks 1–3 actuals are SIMULATED for demonstration."],
     },
     ...inserts("targets", ["dataset", "version", "effective_at", "identified_goal", "registration_goal", "visitor_goal", "budget"],
@@ -208,11 +208,29 @@ export function ensureSeeded() {
   return seeding;
 }
 async function doEnsureSeeded() {
-  const { q } = await import("./db");
-  const rows = await q<{ dataset: string }>(`SELECT dataset FROM meta`);
-  const have = new Set(rows.map((r) => r.dataset));
-  if (!have.has("orig2025")) await loadOriginal2025();
-  if (!have.has("plan2026")) await seedPlan2026();
+  const { q, exec } = await import("./db");
+  for (const ds of ["orig2025", "plan2026"] as const) {
+    const have = await q(`SELECT 1 FROM meta WHERE dataset=?`, [ds]);
+    if (have.length) continue;
+    // Take a database-level lock; other instances wait for the winner instead of seeding concurrently.
+    await exec(`DELETE FROM seed_lock WHERE dataset=? AND taken_at < ?`, [ds, Date.now() - 180_000]); // stale lock
+    const got = await exec(`INSERT OR IGNORE INTO seed_lock (dataset, taken_at) VALUES (?, ?)`, [ds, Date.now()]);
+    if (got.rowsAffected === 1) {
+      try {
+        if (!(await q(`SELECT 1 FROM meta WHERE dataset=?`, [ds])).length) {
+          if (ds === "orig2025") await loadOriginal2025();
+          else await seedPlan2026();
+        }
+      } finally {
+        await exec(`DELETE FROM seed_lock WHERE dataset=?`, [ds]);
+      }
+    } else {
+      for (let i = 0; i < 120; i++) {
+        if ((await q(`SELECT 1 FROM meta WHERE dataset=?`, [ds])).length) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+  }
 }
 
 export { bumpVersion, exec };
