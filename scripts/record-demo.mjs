@@ -42,7 +42,7 @@ async function scroll(px, hold = 2500) { await p.mouse.wheel(0, px); await wait(
 
 async function ask(q, cap) {
   await caption(cap ?? `Ask: “${q}”`);
-  const box = p.getByPlaceholder("Ask a question or give an instruction…");
+  const box = p.locator("aside textarea");
   await box.click();
   await box.pressSequentially(q, { delay: 18 });
   await p.getByRole("button", { name: "Send" }).click();
