@@ -47,40 +47,38 @@ export function Shell({ range, defaultAsOf }: { range: Record<string, { min: str
   }
 
   return (
-    <aside className="app-sidebar">
-      <Link href={`/${qs({})}`} className="brand-lockup">
-        <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-        <span>RISA Growth<small>CampusFest · Chennai</small></span>
-      </Link>
-      <div>
-        <p className="side-label">Workspace</p>
-        <nav className="side-nav" aria-label="Sections">
-          {NAV.map(([href, label, icon]) => {
+    <header className="topbar">
+      <div className="topbar-row">
+        <Link href={`/${qs({})}`} className="brand-lockup" aria-label="RISA Growth home">
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span>
+          <span>RISA<em>Growth</em></span>
+        </Link>
+        <nav className="pill-nav" aria-label="Sections">
+          {NAV.map(([href, label]) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
-            return (
-              <Link key={href} href={`${href}${qs({})}`} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{label}
-              </Link>
-            );
+            return <Link key={href} href={`${href}${qs({})}`} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}>{label}</Link>;
           })}
         </nav>
+        <button type="button" className="ask-pill" onClick={() => window.dispatchEvent(new Event("gc:open-copilot"))}>
+          <span aria-hidden="true">✦</span> Ask Copilot
+        </button>
       </div>
-      <div>
-        <p className="side-label">Context</p>
-        <div className="side-controls">
-          <label className="field">Dataset
-            <CustomSelect ariaLabel="Data set" value={ds} onChange={(value) => go({ ds: value, asOf: null })} options={[{ value: "orig2025", label: "2025 source data" }, { value: "plan2026", label: "2026 plan · simulated demo" }]} />
-          </label>
-          <label className="field">As of (end of day IST)
-            <input type="date" className="inp" value={asOf} min={range[ds].min} max={range[ds].max} onChange={(e) => e.target.value && go({ asOf: e.target.value })} />
-          </label>
-          <label className="field">Acting as
-            <CustomSelect ariaLabel="Acting as" value={actor} onChange={(value) => { setActor(value); document.cookie = `actor=${encodeURIComponent(value)}; path=/; max-age=31536000`; router.refresh(); }} options={ACTORS.map((a) => ({ value: a, label: a }))} />
-          </label>
-          <button onClick={reset} disabled={resetting} className="btn-secondary">{resetting ? "Resetting…" : "Reset to original data"}</button>
-        </div>
+      <div className="context-row">
+        <label className="ctx">
+          <span>Dataset</span>
+          <CustomSelect ariaLabel="Data set" className="ctx-select w-72" value={ds} onChange={(value) => go({ ds: value, asOf: null })} options={[{ value: "orig2025", label: "CampusFest 2025 · source data" }, { value: "plan2026", label: "CampusFest 2026 · plan (simulated)" }]} />
+        </label>
+        <label className="ctx">
+          <span>As of</span>
+          <input type="date" className="inp ctx-date" value={asOf} min={range[ds].min} max={range[ds].max} onChange={(e) => e.target.value && go({ asOf: e.target.value })} />
+          <small>end of day IST</small>
+        </label>
+        <label className="ctx">
+          <span>Acting as</span>
+          <CustomSelect ariaLabel="Acting as" className="ctx-select w-44" value={actor} onChange={(value) => { setActor(value); document.cookie = `actor=${encodeURIComponent(value)}; path=/; max-age=31536000`; router.refresh(); }} options={ACTORS.map((a) => ({ value: a, label: a.replace(/^T0\d /, "") }))} />
+        </label>
+        <button onClick={reset} disabled={resetting} className="ctx-reset">{resetting ? "Resetting…" : "Reset data"}</button>
       </div>
-      <p className="side-foot">Every number comes from one metrics layer shared by the dashboard and the copilot.</p>
-    </aside>
+    </header>
   );
 }

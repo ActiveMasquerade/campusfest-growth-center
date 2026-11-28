@@ -61,6 +61,12 @@ export function Copilot({ defaultAsOf }: { defaultAsOf: Record<string, string> }
     };
   }, [open]);
 
+  useEffect(() => {
+    const openPanel = () => setOpen(true);
+    window.addEventListener("gc:open-copilot", openPanel);
+    return () => window.removeEventListener("gc:open-copilot", openPanel);
+  }, []);
+
   async function send(text: string) {
     if (!text.trim() || busy) return;
     setMsgs((m) => [...m, { role: "user", text }]);
@@ -91,13 +97,8 @@ export function Copilot({ defaultAsOf }: { defaultAsOf: Record<string, string> }
     try { localStorage.removeItem("gc-copilot-sid"); } catch {}
   }
 
-  if (!open) return (
-    <button onClick={() => setOpen(true)} className="copilot-launcher" aria-label="Open Growth Copilot">
-      <span className="copilot-launcher-mark" aria-hidden="true">✦</span>
-      <span>Ask Growth Copilot</span>
-      <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
-    </button>
-  );
+  if (!open) return null;
+
 
   return (
     <aside ref={panel} className="copilot-panel">
