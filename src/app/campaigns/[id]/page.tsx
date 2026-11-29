@@ -8,6 +8,8 @@ import { FlagBadge, KpiCard, PageHeader, Section } from "@/components/ui";
 import { Bars, HBar } from "@/components/charts";
 import { CampaignQuickEdit } from "@/components/CampaignQuickEdit";
 
+export const metadata = { title: "Campaign" };
+
 export default async function CampaignDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
   const { ds, d, asOf, sp } = await pageCtx(searchParams);

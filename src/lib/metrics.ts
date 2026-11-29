@@ -766,15 +766,22 @@ export function evaluateRules(d: Data, asOf: string) {
       const vals = r.conditions.map((k) => ({ k, v: val(c, k.metric) }));
       if (vals.some((x) => x.v === null)) continue;
       if (vals.every((x) => test(x.v as number, x.k.op, x.k.value))) {
-        matched.push({ rule_id: r.id, name: r.name, flag: r.flag, action: r.action, source: r.source, evidence: vals.map((x) => `${x.k.metric}=${fmtMetric(x.k.metric, x.v as number)} ${x.k.op} ${fmtMetric(x.k.metric, x.k.value)}`).join(" and ") });
+        matched.push({ rule_id: r.id, name: r.name, flag: r.flag, action: r.action, source: r.source, evidence: vals.map((x) => `${METRIC_LABEL[x.k.metric]} ${fmtMetric(x.k.metric, x.v as number)} ${OP_LABEL[x.k.op] ?? x.k.op} ${fmtMetric(x.k.metric, x.k.value)}`).join(" and ") });
       }
     }
     matched.sort((a, b) => SEVERITY[b.flag] - SEVERITY[a.flag]);
     const flag: Flag = matched[0]?.flag ?? "Watch";
-    return { campaign_id: c.campaign_id, name: c.name, owner: c.owner, flag, reason: matched[0] ? `${matched[0].name}: ${matched[0].evidence}` : "No scale/change/stop rule triggered", recommended_action: matched[0]?.action ?? "Keep monitoring", matched_rules: matched };
+    return { campaign_id: c.campaign_id, name: c.name, owner: c.owner, flag, reason: matched[0] ? `${matched[0].evidence[0].toUpperCase()}${matched[0].evidence.slice(1)} (${matched[0].name})` : "No rule triggered", recommended_action: matched[0]?.action ?? "Keep monitoring", matched_rules: matched };
   });
   return { as_of: asOf, precedence: "Stop > Change > Scale > Watch (most severe matching rule wins)", results };
 }
+
+const METRIC_LABEL: Record<RuleMetric, string> = {
+  cost_per_reg: "₹/registration", cost_per_reg_30d: "₹/registration (last 30 days)", cost_per_visitor: "₹/visitor",
+  show_rate: "show rate", opt_out_rate: "opt-out rate", confirm_rate: "confirm rate", form_completion: "form completion",
+  registrations: "registrations", spend: "spend",
+};
+const OP_LABEL: Record<string, string> = { ">": ">", ">=": "≥", "<": "<", "<=": "≤" };
 
 function fmtMetric(m: RuleMetric, v: number) {
   if (["show_rate", "opt_out_rate", "confirm_rate", "form_completion"].includes(m)) return `${(v * 100).toFixed(1)}%`;

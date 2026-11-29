@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Note, PageHeader, Section } from "@/components/ui";
 import { Bars } from "@/components/charts";
 
+export const metadata = { title: "Diagnose" };
+
 export default async function Diagnose({ searchParams }: { searchParams: SP }) {
   const { d, asOf, sp } = await pageCtx(searchParams);
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => typeof v === "string") as [string, string][]).toString();

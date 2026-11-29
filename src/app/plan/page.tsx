@@ -4,6 +4,8 @@ import { Simulator } from "@/components/Simulator";
 import { BetsEditor, RulesEditor, TargetsEditor } from "@/components/PlanEditors";
 import { PageHeader, Section } from "@/components/ui";
 
+export const metadata = { title: "Plan & allocate" };
+
 export default async function Plan({ searchParams }: { searchParams: SP }) {
   const { ds, d } = await pageCtx(searchParams);
   const initial = await planProjection(d);

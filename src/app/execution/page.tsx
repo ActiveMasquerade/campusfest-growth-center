@@ -5,6 +5,8 @@ import { CampaignManager } from "@/components/CampaignManager";
 import { DataEntry } from "@/components/DataEntry";
 import { PageHeader, Section } from "@/components/ui";
 
+export const metadata = { title: "Execute" };
+
 export default async function Execution({ searchParams }: { searchParams: SP }) {
   const { ds, d, sp, asOf } = await pageCtx(searchParams);
   const spendc = typeof sp.spendc === "string" ? sp.spendc : undefined;

@@ -4,6 +4,8 @@ import { CampaignTable } from "@/components/CampaignTable";
 import Link from "next/link";
 import { FlagBadge, Note, PageHeader, Section } from "@/components/ui";
 
+export const metadata = { title: "Campaigns" };
+
 export default async function Campaigns({ searchParams }: { searchParams: SP }) {
   const { d, asOf, sp } = await pageCtx(searchParams);
   const from = typeof sp.from === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : undefined;

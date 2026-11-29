@@ -5,6 +5,8 @@ import { inr, num, pct } from "@/lib/format";
 import { CardLink, Delta, FlagBadge, Funnel, GoalTiles, Insight, KpiCell, KpiStrip, Note, PageHeader, Section, Sparkline, Stat } from "@/components/ui";
 import { PaceChart } from "@/components/charts";
 
+export const metadata = { title: "Overview" };
+
 export default async function Overview({ searchParams }: { searchParams: SP }) {
   const { ds, d, asOf, sp } = await pageCtx(searchParams);
   const k = getKpis(d, asOf);
@@ -31,8 +33,12 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
         sub={<>Snapshot at end of {asOf} IST · targets: <b>{k.target_version ?? "none in effect"}</b>{k.target_effective_at && ` (from ${k.target_effective_at.slice(0, 10)})`} · external people only, verified &amp; deduplicated</>}
         actions={<><Link className="btn-secondary" href={`/diagnose?${qs}`}>Diagnose</Link><Link className="btn" href={`/plan?${qs}`}>Plan next move</Link></>}
       />
-      {d.event.notes && ds === "plan2026" && <Note tone="warn">{d.event.notes}</Note>}
-      {alerts.map((a, i) => <Note key={i} tone="warn"><b>Off-pace:</b> {a.message}</Note>)}
+      {(alerts.length > 0 || (d.event.notes && ds === "plan2026")) && (
+        <Note tone="warn">
+          {d.event.notes && ds === "plan2026" && <div><b>Plan dataset:</b> event dates 11–12 Apr 2026 are assumed; weeks 1–3 actuals are simulated for demonstration.</div>}
+          {alerts.map((a, i) => <div key={i}><b>Off-pace:</b> {a.message}</div>)}
+        </Note>
+      )}
 
       <KpiStrip>
         <KpiCell label="Identified people" value={num(k.identified_external_people)} target={t && num(t.identified)} pctToTarget={k.pct_to_target?.identified} sub={pre ? <>Projected <b>{num(pr.identified)}</b></> : undefined} />
@@ -48,25 +54,30 @@ export default async function Overview({ searchParams }: { searchParams: SP }) {
         <Section className="xl:col-span-7" title="People funnel" sub="External, deduplicated people; status is the latest version at the as-of date." right={<CardLink href={`/diagnose?${qs}`} label="Open diagnosis" />}>
           <Funnel steps={[
             { label: "Identified", value: stage("identified") },
-            { label: "Started form", value: stage("form_started") },
+            ...(stage("form_started") > 0 ? [{ label: "Started form", value: stage("form_started") }] : []),
             { label: "Registered", value: stage("registered") },
             { label: "Confirmed", value: stage("confirmed") },
-            { label: "Attended (registered)", value: stage("attended") },
+            ...(!pre ? [{ label: "Attended (registered)", value: stage("attended") }] : []),
             ...(!pre && f.walk_in_visitors !== undefined ? [{ label: "+ Walk-ins", value: f.walk_in_visitors, extra: true }] : []),
           ]} />
+          {pre && <p className="fine mt-3">Attendance stages appear once the event starts ({d.event.starts_at.slice(0, 10)}).</p>}
           <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {f.conversions.map((c) => <Stat key={c.from + c.to} label={`${c.from.replace("_", " ")} → ${c.to}`} value={pct(c.rate)} />)}
+            {f.conversions.filter((c) => c.rate !== null && !(c.from === "form_started" && stage("form_started") === 0)).map((c) => <Stat key={c.from + c.to} label={`${c.from.replace("_", " ")} → ${c.to}`} value={pct(c.rate)} />)}
           </div>
         </Section>
         <Section className="xl:col-span-5" title="Goal tracking" sub={t ? `Against the ${k.target_version}` : "No target version in effect at this date"} right={<CardLink href={`/plan?${qs}`} label="Edit targets" />}>
           <GoalTiles goals={[
-            { name: "Unique visitors", pct: k.pct_to_target?.visitors ?? null, detail: t ? `${num(k.unique_verified_visitors)} of ${num(t.visitors)}` : "" },
+            pre
+              ? { name: "Visitors (projected)", pct: t ? pr.visitors / t.visitors : null, detail: t ? `${num(pr.visitors)} projected of ${num(t.visitors)}` : "" }
+              : { name: "Unique visitors", pct: k.pct_to_target?.visitors ?? null, detail: t ? `${num(k.unique_verified_visitors)} of ${num(t.visitors)}` : "" },
             { name: "Registrations", pct: k.pct_to_target?.registrations ?? null, detail: t ? `${num(k.registered_external_people)} of ${num(t.registrations)}` : "" },
             { name: "Identified people", pct: k.pct_to_target?.identified ?? null, detail: t ? `${num(k.identified_external_people)} of ${num(t.identified)}` : "" },
           ]} />
           <div className="mt-5 space-y-4">
             <Progress label="Budget used" value={k.net_spend_inr} target={t?.budget_inr ?? null} fmt={(v) => inr(v)} invert />
-            <Progress label="Show rate (registered → attended)" value={k.show_rate_registered_to_attended ?? 0} target={pre ? null : 1} fmt={(v) => pct(v)} hideTarget />
+            {pre
+              ? <p className="fine">Show rate (registered → attended) is measured from {d.event.starts_at.slice(0, 10)}; projections assume {(d.projection.pre_event_show_rate * 100).toFixed(1)}%.</p>
+              : <Progress label="Show rate (registered → attended)" value={k.show_rate_registered_to_attended ?? 0} target={1} fmt={(v) => pct(v)} hideTarget />}
           </div>
         </Section>
       </div>

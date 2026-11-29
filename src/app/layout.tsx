@@ -9,7 +9,7 @@ import { getRanges } from "@/lib/metrics";
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
-export const metadata: Metadata = { title: "Growth Center · CampusFest", description: "Attendee growth dashboard, campaign & task manager and AI copilot" };
+export const metadata: Metadata = { title: { default: "Growth Center · CampusFest", template: "%s · Growth Center" }, description: "Attendee growth dashboard, campaign & task manager and AI copilot for CampusFest (RISA Growth APM, Challenge A)" };
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
