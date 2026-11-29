@@ -8,7 +8,7 @@ Growth Center is a working growth analytics dashboard, a campaign and task manag
 |---|---|
 | Live app | https://campusfest-growth-center-cyan.vercel.app |
 | Code | https://github.com/ActiveMasquerade/campusfest-growth-center |
-| Demo video | _add link_ (captioned walkthrough; regenerate with `scripts/record-demo.mjs`) |
+| Demo video | [docs/demo/growth-center-demo.mp4](docs/demo/growth-center-demo.mp4) (4 min, captioned: dashboard tour + the full copilot workflow) |
 | Strategy deck (Part 1) | _add PDF link_ |
 
 ![Growth Center overview](docs/screens/overview.png)
@@ -151,6 +151,8 @@ Growth Center is a working growth analytics dashboard, a campaign and task manag
 - **Audit log:** who changed what, before and after, when (IST), and whether it came from the UI, a reset, or a confirmed copilot proposal.
 
 ### 2.7 Ask Copilot
+
+![Copilot answer with evidence, judgement and the tools used](docs/screens/copilot-answer.png)
 
 The copilot answers from the app's data through tools; it does no mental arithmetic and has no outside knowledge of the event.
 
