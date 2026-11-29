@@ -9,7 +9,7 @@ Growth Center is a working growth analytics dashboard, a campaign and task manag
 | Live app | https://campusfest-growth-center-cyan.vercel.app |
 | Code | https://github.com/ActiveMasquerade/campusfest-growth-center |
 | Demo video | [docs/demo/growth-center-demo.mp4](docs/demo/growth-center-demo.mp4) (4 min, captioned: dashboard tour + the full copilot workflow) |
-| Strategy deck (Part 1) | _add PDF link_ |
+| Strategy deck (Part 1) | Submitted as a separate three-slide PDF |
 
 ![Growth Center overview](docs/screens/overview.png)
 
@@ -428,7 +428,7 @@ Also tested:
   - 443 colleges and universities in Chennai district (AISHE HEI directory, https://aishe.gov.in).
   - Large fests already draw big crowds (IIT Madras press releases put Saarang at about 80k footfall).
   - That density makes **club partnerships and peer referrals**, the best 2025 channels, scalable.
-  - _Exact source links: add here._
+  - Sources: AISHE higher-education directory (https://aishe.gov.in) and IIT Madras / Saarang public communications (https://saarang.org), as cited in the deck.
 
 ### 6.2 Target model (2026)
 
